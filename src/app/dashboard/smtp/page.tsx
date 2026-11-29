@@ -48,6 +48,13 @@ interface SmtpAccount {
   fallbackAccountId: string | null;
 }
 
+const providerLabels: Record<SmtpAccount["provider"], string> = {
+  gmail: "Gmail",
+  google_workspace: "Google Workspace",
+  outlook: "Outlook",
+  custom: "Custom SMTP",
+};
+
 const PRESETS = {
   gmail: { host: "smtp.gmail.com", port: 587, secure: false, requireTls: true },
   google_workspace: { host: "smtp.gmail.com", port: 587, secure: false, requireTls: true },
@@ -266,7 +273,7 @@ export default function SmtpAccountsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">SMTP Accounts</h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             Connect Gmail, Google Workspace, Outlook, or custom SMTP servers. Credentials are AES-256-GCM encrypted.
           </p>
         </div>
@@ -285,61 +292,79 @@ export default function SmtpAccountsPage() {
         />
       ) : (
         <div className="grid gap-4">
-          {accounts.map((acc) => (
-            <Card key={acc.id} className="p-5">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                      {acc.name}
-                    </h3>
-                    <Badge>{acc.provider.replace("_", " ")}</Badge>
-                    {acc.isDefault && <Badge variant="info">Default</Badge>}
-                    {acc.isFromEnv && <Badge>ENV</Badge>}
-                    {acc.status === "connected" ? (
-                      <Badge variant="success">
-                        <CheckCircle2 className="w-3 h-3" /> Connected
-                      </Badge>
-                    ) : acc.status === "error" ? (
-                      <Badge variant="error">
-                        <AlertCircle className="w-3 h-3" /> Error
-                      </Badge>
-                    ) : (
-                      <Badge variant="warning">Untested</Badge>
-                    )}
+          {accounts.map((acc) => {
+            const usedToday = acc.usedToday ?? 0;
+            const limitReached = usedToday >= acc.dailyLimit;
+            const fallback = accounts.find((account) => account.id === acc.fallbackAccountId);
+
+            return (
+              <Card key={acc.id} className="min-w-0 overflow-hidden">
+                <div className="flex items-start gap-3 p-4 sm:px-5">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-tint)] text-blue-800 dark:text-blue-200">
+                    <Server aria-hidden="true" className="size-5" />
                   </div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    From: <span className="text-zinc-800 dark:text-zinc-200">{acc.senderName} &lt;{acc.senderEmail}&gt;</span> · Host:{" "}
-                    <code className="text-zinc-700 dark:text-zinc-300">{acc.host}:{acc.port}</code>{" "}
-                    ({acc.secure ? "SSL" : acc.requireTls ? "STARTTLS" : "Plain"})
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-                    <span>
-                      Daily Usage:{" "}
-                      <strong className="text-zinc-800 dark:text-zinc-200 font-medium">
-                        {acc.usedToday ?? 0} / {acc.dailyLimit}
-                      </strong>
-                    </span>
-                    {(acc.usedToday ?? 0) >= acc.dailyLimit && (
-                      <Badge variant="warning">Daily Limit Reached (Auto-switching)</Badge>
-                    )}
-                    {acc.fallbackAccountId && (
-                      <span>
-                        Fallback:{" "}
-                        <strong className="text-zinc-700 dark:text-zinc-300 font-medium">
-                          {accounts.find((x) => x.id === acc.fallbackAccountId)?.name || "Configured"}
-                        </strong>
-                      </span>
-                    )}
+                  <div className="min-w-0">
+                    <h2 className="break-words text-base font-semibold tracking-tight">{acc.name}</h2>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <Badge>{providerLabels[acc.provider] ?? acc.provider}</Badge>
+                      {acc.isDefault && <Badge variant="info">Default</Badge>}
+                      {acc.isFromEnv && <Badge>Environment</Badge>}
+                      {acc.status === "connected" ? (
+                        <Badge variant="success"><CheckCircle2 className="size-3" /> Connected</Badge>
+                      ) : acc.status === "error" ? (
+                        <Badge variant="error"><AlertCircle className="size-3" /> Error</Badge>
+                      ) : (
+                        <Badge variant="warning">Untested</Badge>
+                      )}
+                    </div>
                   </div>
-                  {acc.lastError && (
-                    <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                      Last error: {acc.lastError}
-                    </p>
-                  )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <dl className="grid gap-4 px-4 pb-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-3">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">Sender</dt>
+                    <dd className="mt-1 break-words text-sm font-medium">{acc.senderName}</dd>
+                    <dd className="break-all text-xs text-zinc-600 dark:text-zinc-300">{acc.senderEmail}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">SMTP server</dt>
+                    <dd className="mt-1 break-all text-xs"><code>{acc.host}:{acc.port}</code></dd>
+                    <dd className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">
+                      {acc.secure ? "SSL" : acc.requireTls ? "STARTTLS" : "Plain"}
+                    </dd>
+                  </div>
+                  <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <dt className="text-xs text-zinc-500 dark:text-zinc-400">Daily usage</dt>
+                      <dd className="text-sm font-medium tabular-nums">{usedToday} / {acc.dailyLimit}</dd>
+                    </div>
+                    <dd>
+                      {acc.dailyLimit > 0 && (
+                        <progress
+                          aria-label={`Daily usage for ${acc.name}`}
+                          value={Math.max(0, Math.min(usedToday, acc.dailyLimit))}
+                          max={acc.dailyLimit}
+                          className={`mt-2 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent ${
+                            limitReached ? "[&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" : "[&::-webkit-progress-value]:bg-blue-600 [&::-moz-progress-bar]:bg-blue-600"
+                          }`}
+                        />
+                      )}
+                      {limitReached && <Badge variant="warning" className="mt-2">Daily limit reached</Badge>}
+                      {acc.fallbackAccountId && (
+                        <p className="mt-2 break-words text-xs text-zinc-600 dark:text-zinc-300">
+                          Fallback: {fallback?.name || "Configured"}
+                        </p>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                {acc.lastError && (
+                  <p className="mx-4 mb-4 break-words rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300 sm:mx-5">
+                    Last error: {acc.lastError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 border-t border-[color:var(--surface-border)] bg-zinc-50/70 px-4 py-3 dark:bg-zinc-950/30 sm:px-5">
                   <Button
                     variant="outline"
                     size="sm"
@@ -366,16 +391,16 @@ export default function SmtpAccountsPage() {
                       Set Default
                     </Button>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(acc)}>
+                  <Button variant="ghost" size="sm" aria-label={`Edit ${acc.name}`} title="Edit account" onClick={() => openEdit(acc)}>
                     <Edit3 className="w-3.5 h-3.5" />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(acc)}>
+                  <Button variant="ghost" size="sm" aria-label={`Delete ${acc.name}`} title="Delete account" onClick={() => setDeleteTarget(acc)}>
                     <Trash2 className="w-3.5 h-3.5 text-red-500" />
                   </Button>
                 </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
 

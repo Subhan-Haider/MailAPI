@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { authenticateApiRequest, buildRateLimitHeaders, recordActivityLog } from "@/lib/api-auth";
 import { dispatchApiEmail } from "@/lib/email-service";
+import { handleCorsPreflight, withCors } from "@/lib/cors";
+
+export const OPTIONS = handleCorsPreflight;
 
 export async function POST(req: Request) {
   const start = Date.now();
@@ -16,10 +19,12 @@ export async function POST(req: Request) {
       ipAddress: ip,
       errorMessage: auth.error,
     });
-    return NextResponse.json(
-      { success: false, error: auth.error },
-      { status: auth.status || 401, headers: buildRateLimitHeaders(auth.rateLimit) }
-    );
+    return withCors(
+        NextResponse.json(
+          { success: false, error: auth.error },
+          { status: auth.status || 401, headers: buildRateLimitHeaders(auth.rateLimit) }
+        )
+      );
   }
 
   let body: Record<string, unknown>;
@@ -52,8 +57,10 @@ export async function POST(req: Request) {
     emailLogId: res.emailLogId,
   });
 
-  return NextResponse.json(res.body, {
-    status: res.status,
-    headers: buildRateLimitHeaders(auth.rateLimit),
-  });
+  return withCors(
+    NextResponse.json(res.body, {
+      status: res.status,
+      headers: buildRateLimitHeaders(auth.rateLimit),
+    })
+  );
 }

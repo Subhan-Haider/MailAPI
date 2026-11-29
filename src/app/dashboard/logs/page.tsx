@@ -183,8 +183,8 @@ export default function LogsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Email Logs</h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Tracks whether the SMTP server accepted each email (SMTP acceptance does not guarantee inbox placement).
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            Review sending attempts and SMTP responses. Inbox placement is separate from SMTP acceptance.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -204,50 +204,44 @@ export default function LogsPage() {
         </div>
       </div>
 
-      {/* Tabs & Filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-800 p-0.5 bg-zinc-100/60 dark:bg-zinc-900">
-          <button
-            onClick={() => setTab("emails")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-sm cursor-pointer ${tab === "emails"
-                ? "bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs"
-                : "text-zinc-500"
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--surface-border)] pb-3">
+        <div role="group" aria-label="Log views" className="flex flex-wrap items-center gap-1">
+          {([
+            { id: "emails", label: "Email Logs", count: total },
+            { id: "activity", label: "API Requests", count: activityLogs.length },
+            { id: "blocked", label: "Blocked Emails", count: blockedList.length },
+          ] as const).map(({ id, label, count }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm ${
+                tab === id
+                  ? "bg-[var(--brand-tint)] text-blue-800 dark:text-blue-200"
+                  : "text-zinc-600 hover:bg-[var(--surface)] dark:text-zinc-400"
               }`}
-          >
-            Email Logs ({total})
-          </button>
-          <button
-            onClick={() => setTab("activity")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-sm cursor-pointer ${tab === "activity"
-                ? "bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs"
-                : "text-zinc-500"
-              }`}
-          >
-            API Request Logs ({activityLogs.length})
-          </button>
-          <button
-            onClick={() => setTab("blocked")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-sm cursor-pointer ${tab === "blocked"
-                ? "bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs"
-                : "text-zinc-500"
-              }`}
-          >
-            Blocked Emails ({blockedList.length})
-          </button>
+            >
+              {label}
+              <span className="rounded-full bg-[var(--surface)] px-1.5 text-[11px] tabular-nums">{count}</span>
+            </button>
+          ))}
         </div>
 
         {tab === "emails" && (
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-            <div className="relative">
+          <form onSubmit={handleSearchSubmit} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="relative min-w-36 flex-1">
               <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" />
               <Input
-                placeholder="Search recipient or subject..."
-                className="pl-8 w-56"
+                aria-label="Search recipient or subject"
+                placeholder="Search recipient or subject"
+                className="w-full pl-8 sm:w-60"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <Select
+              aria-label="Filter by status"
               className="w-36"
               value={statusFilter}
               onChange={(e) => {
@@ -275,42 +269,43 @@ export default function LogsPage() {
           />
         ) : (
           <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 text-zinc-500">
+            <div className="overflow-x-auto" role="region" aria-label="Email log entries" tabIndex={0}>
+              <table className="w-full min-w-[39rem] text-left text-sm">
+                <thead className="border-b border-[color:var(--surface-border)] bg-zinc-50 text-xs text-zinc-600 dark:bg-zinc-950/50 dark:text-zinc-300">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Recipient</th>
-                    <th className="px-4 py-3 font-medium">Subject</th>
-                    <th className="px-4 py-3 font-medium">Application</th>
-                    <th className="px-4 py-3 font-medium">SMTP Account</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Timestamp</th>
-                    <th className="px-4 py-3 font-medium text-right">Actions</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Message</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Routing</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Status</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Timestamp</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tbody className="divide-y divide-[color:var(--surface-border)]">
                   {logs.map((l) => (
-                    <tr key={l.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-900/30">
-                      <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100 max-w-[180px] truncate">
-                        {l.to.join(", ")}
-                      </td>
-                      <td className="px-4 py-3 max-w-[220px]">
-                        <p className="truncate text-zinc-800 dark:text-zinc-200">{l.subject}</p>
+                    <tr key={l.id} className="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/40">
+                      <td className="max-w-64 px-4 py-3.5">
+                        <p className="truncate font-medium" title={l.subject}>{l.subject || "No subject"}</p>
+                        <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400" title={l.to.join(", ")}>
+                          {l.to.join(", ")}
+                        </p>
                         {l.errorMessage && (
-                          <p className="text-[11px] text-red-500 truncate mt-0.5" title={l.errorMessage}>
+                          <p className="mt-1 truncate text-xs text-red-600 dark:text-red-400" title={l.errorMessage}>
                             {l.errorMessage}
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-zinc-500">
-                        {l.application?.name || "Dashboard Test"}
+                      <td className="max-w-44 px-4 py-3.5">
+                        <p className="truncate text-xs" title={l.application?.name}>{l.application?.name || "Dashboard Test"}</p>
+                        <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400" title={l.smtpAccount?.name}>
+                          {l.smtpAccount?.name || "—"}
+                        </p>
                       </td>
-                      <td className="px-4 py-3 text-zinc-500">
-                        {l.smtpAccount?.name || "-"}
-                      </td>
-                      <td className="px-4 py-3">{renderStatus(l)}</td>
-                      <td className="px-4 py-3 text-zinc-500 whitespace-nowrap">
-                        {new Date(l.createdAt).toLocaleString()}
+                      <td className="whitespace-nowrap px-4 py-3.5">{renderStatus(l)}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs tabular-nums">
+                        <time dateTime={l.createdAt}>
+                          <span className="block">{new Date(l.createdAt).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</span>
+                          <span className="mt-0.5 block text-zinc-500 dark:text-zinc-400">{new Date(l.createdAt).toLocaleTimeString()}</span>
+                        </time>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">

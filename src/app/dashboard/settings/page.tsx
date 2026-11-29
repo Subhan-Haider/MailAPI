@@ -22,6 +22,7 @@ interface SettingsData {
   security: {
     authorizedEmails: string[];
     requireHttps: boolean;
+    corsEnabled: boolean;
     nodeEnv: string;
     smtpEnvEnabled: boolean;
     smtpEnvHost: string;
@@ -44,6 +45,7 @@ export default function SettingsPage() {
   const [prefTheme, setPrefTheme] = useState("dark");
   const [savingProfile, setSavingProfile] = useState(false);
   const [runningQueue, setRunningQueue] = useState(false);
+  const [togglingCors, setTogglingCors] = useState(false);
 
   const load = async () => {
     const [settingsRes, profileRes] = await Promise.all([
@@ -104,6 +106,31 @@ export default function SettingsPage() {
       router.refresh();
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleToggleCors = async () => {
+    if (!data) return;
+    const next = !data.security.corsEnabled;
+    setTogglingCors(true);
+    try {
+      const res = await fetch("/api/dashboard/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle_cors", enabled: next }),
+      });
+      if (res.ok) {
+        toast({
+          title: next ? "API CORS enabled" : "API CORS disabled",
+          description: next
+            ? "Browsers can call /api/v1/* from external origins."
+            : "Cross-origin browser requests to /api/v1/* are now blocked.",
+          variant: "success",
+        });
+        load();
+      }
+    } finally {
+      setTogglingCors(false);
     }
   };
 
@@ -257,6 +284,31 @@ export default function SettingsPage() {
             </p>
           </div>
         </div>
+      </Card>
+
+      {/* API CORS Toggle */}
+      <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold">API CORS (Browser Requests)</h2>
+            {data?.security.corsEnabled ? (
+              <Badge variant="success">Enabled</Badge>
+            ) : (
+              <Badge variant="error">Disabled</Badge>
+            )}
+          </div>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Allow external browser pages (like API testers) to call <code>/api/v1/*</code>. Turn off in production if only backend servers call your API.
+          </p>
+        </div>
+        <Button
+          variant={data?.security.corsEnabled ? "outline" : "primary"}
+          size="sm"
+          onClick={handleToggleCors}
+          loading={togglingCors}
+        >
+          {data?.security.corsEnabled ? "Turn Off CORS" : "Turn On CORS"}
+        </Button>
       </Card>
 
       {/* Queue Controls */}

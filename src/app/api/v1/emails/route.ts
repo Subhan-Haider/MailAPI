@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { authenticateApiRequest, recordActivityLog } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { handleCorsPreflight, withCors } from "@/lib/cors";
+
+export const OPTIONS = handleCorsPreflight;
 
 export async function GET(req: Request) {
   const start = Date.now();
@@ -58,15 +61,17 @@ export async function GET(req: Request) {
     ipAddress: ip,
   });
 
-  return NextResponse.json({
-    success: true,
-    total,
-    limit,
-    offset,
-    emails: items.map((item) => ({
-      ...item,
-      to: JSON.parse(item.toEmails) as string[],
-      toEmails: undefined,
-    })),
-  });
+  return withCors(
+    NextResponse.json({
+      success: true,
+      total,
+      limit,
+      offset,
+      emails: items.map((item) => ({
+        ...item,
+        to: JSON.parse(item.toEmails) as string[],
+        toEmails: undefined,
+      })),
+    })
+  );
 }

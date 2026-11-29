@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { authenticateApiRequest, checkDailyAppLimit } from "@/lib/api-auth";
 import { resolveSmtpAccountForApp } from "@/lib/smtp/provider";
 import { prisma } from "@/lib/prisma";
+import { handleCorsPreflight, withCors } from "@/lib/cors";
+
+export const OPTIONS = handleCorsPreflight;
 
 export async function GET(req: Request) {
   const auth = await authenticateApiRequest(req);
@@ -23,29 +26,31 @@ export async function GET(req: Request) {
     }),
   ]);
 
-  return NextResponse.json({
-    success: true,
-    status: "operational",
-    timestamp: new Date().toISOString(),
-    application: {
-      id: auth.context.application.id,
-      name: auth.context.application.name,
-      isActive: auth.context.application.isActive,
-      dailyUsage: dailyLimit.usedToday,
-      dailyLimit: dailyLimit.limit,
-    },
-    smtp: smtpAccount
-      ? {
+  return withCors(
+    NextResponse.json({
+      success: true,
+      status: "operational",
+      timestamp: new Date().toISOString(),
+      application: {
+        id: auth.context.application.id,
+        name: auth.context.application.name,
+        isActive: auth.context.application.isActive,
+        dailyUsage: dailyLimit.usedToday,
+        dailyLimit: dailyLimit.limit,
+      },
+      smtp: smtpAccount
+        ? {
           configured: true,
           provider: smtpAccount.provider,
           senderEmail: smtpAccount.senderEmail,
           status: smtpAccount.status,
         }
-      : {
+        : {
           configured: false,
         },
-    queue: {
-      pendingJobs: queuedCount,
-    },
-  });
+      queue: {
+        pendingJobs: queuedCount,
+      },
+    })
+  );
 }

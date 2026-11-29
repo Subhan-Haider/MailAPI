@@ -227,3 +227,9 @@ model DiscordLog {
   @@index([applicationId, createdAt])
   @@index([discordWebhookId, createdAt])
 }
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

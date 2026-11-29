@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
-import logo from "@/app/icon.png";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, ArrowRight, Sun, Moon } from "lucide-react";
+import { Eye, EyeOff, Loader2, Sun, Moon } from "lucide-react";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
 import { useTheme } from "@/components/providers";
 
@@ -18,6 +16,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/status")
@@ -55,91 +54,90 @@ export default function LoginPage() {
     }
   };
 
-  if (checking) {
-    return (
-      <div className="auth-canvas flex min-h-dvh items-center justify-center">
-        <div className="text-sm text-zinc-500">Verifying session...</div>
-      </div>
-    );
-  }
-
   return (
-    <div className="auth-canvas flex min-h-dvh flex-col items-center justify-center px-4 py-16">
-      <button
+    <main className="relative grid min-h-dvh place-items-center bg-zinc-100 px-4 py-16 dark:bg-[var(--background)]">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
         onClick={toggleTheme}
-        className="fixed top-4 right-4 p-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 cursor-pointer"
-        title="Toggle theme"
+        aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+        className="absolute right-4 top-4 size-9 bg-[var(--surface)] px-0 sm:right-6 sm:top-6"
       >
-        {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-      </button>
+        {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      </Button>
 
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex flex-col items-center text-center">
-          <Image src={logo} alt="" width={48} height={48} unoptimized className="mb-4" />
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-            Sign in to MailAPI
-          </h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-            Authenticated via storage.subhanh.com
+      <Card className="w-full max-w-[25rem] rounded-2xl p-6 shadow-sm sm:p-9">
+        <header className="mb-7">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">MailAPI</p>
+          <h1 className="mt-1.5 text-3xl font-bold tracking-tight">Welcome back</h1>
+        </header>
+
+        {checking ? (
+          <p role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+            Checking your session…
           </p>
-        </div>
-
-        <Card className="rounded-2xl p-6 shadow-sm sm:p-8">
+        ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="sr-only">Email address</Label>
               <Input
                 id="email"
+                name="email"
                 type="email"
+                autoComplete="username"
                 required
-                placeholder="you@example.com"
+                className="h-11 bg-[#e8effc] text-base dark:bg-slate-800 sm:text-sm"
+                placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <Label htmlFor="password" className="mb-0">
-                  Password
-                </Label>
-                <Link
-                  href="/forgot-password"
-                  className="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+              <Label htmlFor="password" className="sr-only">Password</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Password"
+                  required
+                  className="h-11 bg-[#e8effc] pr-11 text-base dark:bg-slate-800 sm:text-sm"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-zinc-500 hover:bg-[var(--brand-tint)] dark:text-zinc-400"
                 >
-                  Forgot password?
-                </Link>
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
               </div>
-              <Input
-                id="password"
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
             </div>
 
             {error && (
-              <div className="rounded-md bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 px-3 py-2 text-xs text-red-700 dark:text-red-400">
+              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400">
                 {error}
-              </div>
+              </p>
             )}
 
-            <Button type="submit" size="lg" className="w-full" loading={submitting}>
-              Sign In
-              <ArrowRight className="w-3.5 h-3.5" />
+            <div className="flex justify-end">
+              <Link href="/forgot-password" className="text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300">
+                Forgot password
+              </Link>
+            </div>
+            <Button type="submit" className="h-11 w-full bg-[#181922] text-white hover:bg-[#2b2d3a] dark:bg-indigo-600 dark:hover:bg-indigo-500" loading={submitting}>
+              Sign in
             </Button>
           </form>
+        )}
 
-          <div className="mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-xs text-zinc-500">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              HttpOnly JWT Session · Restricted by AUTHORIZED_EMAILS
-            </span>
-          </div>
-        </Card>
-      </div>
-    </div>
+      </Card>
+    </main>
   );
 }

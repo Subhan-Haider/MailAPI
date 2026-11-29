@@ -188,7 +188,7 @@ export default function ApplicationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Applications</h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             Register external websites and services that send emails through MailAPI.
           </p>
         </div>
@@ -208,60 +208,85 @@ export default function ApplicationsPage() {
       ) : (
         <div className="grid gap-4">
           {apps.map((app) => {
-            const pct = Math.min(100, Math.round((app.usedToday / app.dailyLimit) * 100));
-            return (
-              <Card key={app.id} className="p-5">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold">{app.name}</h3>
-                      {app.isActive ? (
-                        <Badge variant="success">Active</Badge>
-                      ) : (
-                        <Badge variant="error">Disabled</Badge>
-                      )}
-                      <a
-                        href={app.websiteUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-                      >
-                        {app.websiteUrl}
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                    {app.description && (
-                      <p className="text-xs text-zinc-500">{app.description}</p>
-                    )}
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 pt-1">
-                      <span>
-                        SMTP:{" "}
-                        <strong className="text-zinc-800 dark:text-zinc-200 font-medium">
-                          {app.smtpAccount ? app.smtpAccount.name : "System Default"}
-                        </strong>
-                      </span>
-                      <span>{app._count.apiKeys} API keys</span>
-                      <span>{app._count.emailLogs} emails</span>
-                      <span>{app.discordWebhooks?.length ?? 0} Discord webhooks</span>
-                      <span>
-                        Today: {app.usedToday} / {app.dailyLimit} ({pct}%)
-                      </span>
-                      <span>Rate limit: {app.rateLimitPerMin || 60} req/min</span>
-                    </div>
-                  </div>
+            const limitReached = app.usedToday >= app.dailyLimit;
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button variant="outline" size="sm" onClick={() => toggleStatus(app)}>
-                      <Power className="w-3.5 h-3.5" />
-                      {app.isActive ? "Disable" : "Enable"}
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(app)}>
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(app)}>
-                      <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                    </Button>
+            return (
+              <Card key={app.id} className="min-w-0 overflow-hidden">
+                <div className="flex items-start gap-3 p-4 sm:px-5">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-tint)] text-blue-800 dark:text-blue-200">
+                    <AppWindow aria-hidden="true" className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="break-words text-base font-semibold tracking-tight">{app.name}</h2>
+                      <Badge variant={app.isActive ? "success" : "default"}>{app.isActive ? "Active" : "Disabled"}</Badge>
+                    </div>
+                    <a
+                      href={app.websiteUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex items-start gap-1 break-all text-xs text-blue-700 hover:underline dark:text-blue-300"
+                    >
+                      <span>{app.websiteUrl}</span>
+                      <ExternalLink aria-hidden="true" className="mt-px size-3 shrink-0" />
+                    </a>
+                    {app.description && <p className="mt-1.5 break-words text-sm text-zinc-500 dark:text-zinc-400">{app.description}</p>}
                   </div>
+                </div>
+
+                <div className="grid gap-4 px-4 pb-4 sm:px-5 lg:grid-cols-3">
+                  <dl className="grid grid-cols-3 gap-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50">
+                    {[
+                      { label: "API keys", count: app._count.apiKeys },
+                      { label: "Emails", count: app._count.emailLogs },
+                      { label: "Discord webhooks", count: app.discordWebhooks?.length ?? 0 },
+                    ].map(({ label, count }) => (
+                      <div key={label}>
+                        <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+                        <dd className="mt-1 text-base font-semibold tabular-nums">{count}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <dl className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50">
+                    <div className="min-w-0">
+                      <dt className="text-xs text-zinc-500 dark:text-zinc-400">SMTP routing</dt>
+                      <dd className="mt-1 break-words text-sm font-medium">{app.smtpAccount?.name ?? "System default"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-zinc-500 dark:text-zinc-400">Rate limit</dt>
+                      <dd className="mt-1 text-sm font-medium tabular-nums">{app.rateLimitPerMin || 60} req/min</dd>
+                    </div>
+                  </dl>
+                  <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-zinc-500 dark:text-zinc-400">Emails today</span>
+                      <span className="text-sm font-medium tabular-nums">{app.usedToday} / {app.dailyLimit}</span>
+                    </div>
+                    {app.dailyLimit > 0 && (
+                      <progress
+                        aria-label={`Daily email usage for ${app.name}`}
+                        value={Math.max(0, Math.min(app.usedToday, app.dailyLimit))}
+                        max={app.dailyLimit}
+                        className={`mt-2.5 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent ${
+                          limitReached ? "[&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" : "[&::-webkit-progress-value]:bg-blue-600 [&::-moz-progress-bar]:bg-blue-600"
+                        }`}
+                      />
+                    )}
+                    {limitReached && <Badge variant="warning" className="mt-2">Daily limit reached</Badge>}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[color:var(--surface-border)] px-4 py-3 sm:px-5">
+                  <Button variant="outline" size="sm" onClick={() => toggleStatus(app)}>
+                    <Power className="size-3.5" />
+                    {app.isActive ? "Disable" : "Enable"}
+                  </Button>
+                  <Button variant="ghost" size="sm" aria-label={`Edit ${app.name}`} title="Edit application" onClick={() => openEdit(app)}>
+                    <Edit3 className="size-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="sm" aria-label={`Delete ${app.name}`} title="Delete application" onClick={() => setDeleteTarget(app)}>
+                    <Trash2 className="size-3.5 text-red-500" />
+                  </Button>
                 </div>
               </Card>
             );
