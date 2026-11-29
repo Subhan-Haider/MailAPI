@@ -48,8 +48,11 @@ export async function getSessionUser(): Promise<UserProfile | null> {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        "User-Agent": "MailAPI/1.0",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {

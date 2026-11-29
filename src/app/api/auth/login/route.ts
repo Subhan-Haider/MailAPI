@@ -39,7 +39,11 @@ export async function POST(req: Request) {
   try {
     const upstream = await fetch(`${AUTH_API_BASE}/auth/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent": "MailAPI/1.0",
+      },
       body: JSON.stringify({
         email,
         password: parsed.data.password,
