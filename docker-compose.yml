@@ -1,0 +1,17 @@
+services:
+  mailapi:
+    build: .
+    container_name: mailapi
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=file:/app/data/mailapi.db
+      - NODE_ENV=production
+    volumes:
+      - mailapi_data:/app/data
+
+volumes:
+  mailapi_data:
