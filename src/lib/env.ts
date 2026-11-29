@@ -1,8 +1,8 @@
 export function getAuthorizedEmails(): string[] {
-  const raw = process.env.AUTHORIZED_EMAILS || "";
+  const raw = (process.env.AUTHORIZED_EMAILS || "").replace(/^["']|["']$/g, "");
   return raw
     .split(",")
-    .map((e) => e.trim().toLowerCase())
+    .map((e) => e.trim().replace(/^["']|["']$/g, "").toLowerCase())
     .filter(Boolean);
 }
 
