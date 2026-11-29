@@ -40,9 +40,15 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: { error?: string } = {};
+      try {
+        data = JSON.parse(text) as { error?: string };
+      } catch {
+        data = { error: `Server returned HTTP ${res.status}` };
+      }
       if (!res.ok) {
-        setError(data.error || "Invalid credentials");
+        setError(data.error || `Login failed (HTTP ${res.status})`);
         return;
       }
       router.push("/dashboard");

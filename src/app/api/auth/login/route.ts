@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AUTH_API_BASE, setSessionTokenCookie, verifyCsrfOrigin } from "@/lib/auth";
-import { getAuthorizedEmails, isEmailAuthorized } from "@/lib/env";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const loginSchema = z.object({
@@ -36,12 +35,6 @@ export async function POST(req: Request) {
   }
 
   const email = parsed.data.email.trim().toLowerCase();
-  if (getAuthorizedEmails().length > 0 && !isEmailAuthorized(email)) {
-    return NextResponse.json(
-      { error: "Access denied. This email is not listed in AUTHORIZED_EMAILS." },
-      { status: 403 }
-    );
-  }
 
   try {
     const upstream = await fetch(`${AUTH_API_BASE}/auth/login`, {
@@ -52,6 +45,7 @@ export async function POST(req: Request) {
         password: parsed.data.password,
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
 
     const data = (await upstream.json().catch(() => ({}))) as {
@@ -78,9 +72,11 @@ export async function POST(req: Request) {
       uid: data.uid,
       profile: data.profile,
     });
-  } catch {
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "Unknown upstream error";
+    console.error("[MailAPI Login] Upstream auth error:", detail);
     return NextResponse.json(
-      { error: "Unable to reach authentication service. Please try again." },
+      { error: `Unable to reach authentication service (${detail}).` },
       { status: 502 }
     );
   }

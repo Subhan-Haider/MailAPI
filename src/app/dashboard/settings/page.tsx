@@ -266,16 +266,6 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-zinc-500">Authorized Emails (AUTHORIZED_EMAILS)</p>
-            <div className="flex flex-wrap gap-1.5 mt-1">
-              {data?.security.authorizedEmails.map((em) => (
-                <Badge key={em} variant="info">
-                  {em}
-                </Badge>
-              ))}
-            </div>
-          </div>
-          <div className="sm:col-span-2">
             <p className="text-zinc-500">Environment SMTP Sync</p>
             <p className="font-medium mt-0.5">
               {data?.security.smtpEnvEnabled

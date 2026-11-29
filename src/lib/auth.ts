@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { isEmailAuthorized, getAuthorizedEmails } from "@/lib/env";
 
 const COOKIE_NAME = "mailapi_token";
 export const AUTH_API_BASE = (process.env.AUTH_API_URL || "https://storage.subhanh.com").replace(/\/+$/, "");
@@ -64,11 +63,6 @@ export async function getSessionUser(): Promise<UserProfile | null> {
 
     const profile = data.profile;
     if (!profile || !profile.email) {
-      return null;
-    }
-
-    // If AUTHORIZED_EMAILS is configured, enforce dashboard allowlist
-    if (getAuthorizedEmails().length > 0 && !isEmailAuthorized(profile.email)) {
       return null;
     }
 
