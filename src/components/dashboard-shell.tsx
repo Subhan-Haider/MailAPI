@@ -135,7 +135,7 @@ export function DashboardShell({
   };
 
   const renderNav = (isMobile = false) => (
-    <nav className="flex-1 space-y-1 px-2.5 py-3">
+    <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-2.5 py-3">
       {NAV_ITEMS.map((item) => {
         const active =
           item.href === "/dashboard"
@@ -150,6 +150,7 @@ export function DashboardShell({
             title={collapsed && !isMobile ? item.label : undefined}
             className={cn(
               "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+              collapsed && !isMobile && "justify-center px-0",
               active
                 ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800/80 dark:text-zinc-50"
                 : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
@@ -164,16 +165,23 @@ export function DashboardShell({
   );
 
   const renderAccount = (compact: boolean) => (
-    <div className="shrink-0 border-t border-[color:var(--surface-border)] p-2.5">
-      <div className={cn("flex gap-2 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-950/40", compact ? "flex-col items-center" : "items-center")}>
-        <div title={`${user.name} (${user.email})`}>{renderAvatar()}</div>
-        {!compact && (
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold">{user.name}</p>
-            <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{user.email}</p>
-          </div>
+    <div className="shrink-0 border-t border-zinc-200 dark:border-zinc-800 p-2.5">
+      <div
+        className={cn(
+          "flex gap-2 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-900/60",
+          compact ? "flex-col items-center" : "flex-col"
         )}
-        <div className={cn("flex items-center", compact && "flex-col")}>
+      >
+        <div className={cn("flex items-center gap-2.5", compact && "justify-center")}>
+          <div title={`${user.name} (${user.email})`}>{renderAvatar()}</div>
+          {!compact && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">{user.name}</p>
+              <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{user.email}</p>
+            </div>
+          )}
+        </div>
+        <div className={cn("flex items-center", compact ? "flex-col gap-1" : "justify-between border-t border-zinc-200/70 dark:border-zinc-800 pt-1.5")}>
           <button
             type="button"
             onClick={() => {
@@ -208,11 +216,16 @@ export function DashboardShell({
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden md:flex flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-all duration-200 shrink-0",
-          collapsed ? "w-16" : "w-60"
+          "sticky top-0 hidden h-dvh self-start md:flex flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-all duration-200 shrink-0",
+          collapsed ? "w-[4.25rem]" : "w-64"
         )}
       >
-        <div className="h-14 flex items-center justify-between px-3.5 border-b border-zinc-200 dark:border-zinc-800">
+        <div
+          className={cn(
+            "flex shrink-0 items-center border-b border-zinc-200 dark:border-zinc-800",
+            collapsed ? "flex-col gap-2 py-3" : "h-14 justify-between px-4"
+          )}
+        >
           <Link href="/dashboard" aria-label={collapsed ? "MailAPI" : undefined} className="flex items-center gap-2.5 overflow-hidden">
             <Image src={logo} alt="" width={28} height={28} unoptimized className="shrink-0" />
             {!collapsed && (
@@ -222,6 +235,7 @@ export function DashboardShell({
             )}
           </Link>
           <button
+            type="button"
             onClick={() => setCollapsed(!collapsed)}
             className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -235,42 +249,7 @@ export function DashboardShell({
         </div>
 
         {renderNav(false)}
-
-        <div className="border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
-          {!collapsed ? (
-            <div className="flex items-center gap-2.5 px-1.5 py-1">
-              {renderAvatar("w-8 h-8 text-xs")}
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                  {user.name}
-                </p>
-                <p className="text-[11px] text-zinc-500 truncate">{user.email}</p>
-              </div>
-            </div>
-          ) : (
-            <div className="flex justify-center py-1" title={`${user.name} (${user.email})`}>
-              {renderAvatar("w-8 h-8 text-xs")}
-            </div>
-          )}
-          <div className={cn("flex items-center gap-1", collapsed ? "flex-col" : "justify-between")}>
-            <button
-              onClick={toggleTheme}
-              className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
-              title="Toggle theme"
-            >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              {!collapsed && <span>{theme === "dark" ? "Light" : "Dark"}</span>}
-            </button>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
-              title="Sign out"
-            >
-              <LogOut className="w-4 h-4" />
-              {!collapsed && <span>Sign out</span>}
-            </button>
-          </div>
-        </div>
+        {renderAccount(collapsed)}
       </aside>
 
       {/* Mobile Drawer */}
