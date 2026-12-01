@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { Badge, Button, Card, CopyButton, Input, Label, Textarea } from "@/components/ui/primitives";
 
@@ -15,7 +15,11 @@ export default function DocsPage() {
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://mydomain.com";
+  const [origin, setOrigin] = useState("https://mydomain.com");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   const snippets: Record<LangTab, string> = {
     js: `await fetch("${origin}/api/v1/emails/send", {
