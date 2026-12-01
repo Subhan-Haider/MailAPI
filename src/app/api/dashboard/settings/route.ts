@@ -7,6 +7,11 @@ import { processEmailQueue } from "@/lib/queue/worker";
 import { isCorsEnabled, setCorsEnabled } from "@/lib/cors";
 import { isHttpsRequiredAsync, setHttpsRequired } from "@/lib/https";
 import {
+  getNotificationConfig,
+  saveNotificationConfig,
+  sendNotificationAlert,
+} from "@/lib/notifications";
+import {
   getAutoBackupConfig,
   runAutoBackupIfDue,
   saveAutoBackupConfig,
@@ -18,12 +23,18 @@ export async function GET(req: Request) {
 
   const appUrl = syncAppUrlFromRequest(req);
 
-  const [pendingJobs, failedJobs, corsEnabled, requireHttps, autoBackup] = await Promise.all([
+  const [pendingJobs, failedJobs, corsEnabled, requireHttps, autoBackup, notifications, discordWebhooks] = await Promise.all([
     prisma.emailLog.count({ where: { status: { in: ["queued", "retrying"] } } }),
     prisma.emailLog.count({ where: { status: "failed" } }),
     isCorsEnabled(),
     isHttpsRequiredAsync(),
     getAutoBackupConfig(),
+    getNotificationConfig(),
+    prisma.discordWebhook.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
 
   return NextResponse.json({
@@ -43,6 +54,8 @@ export async function GET(req: Request) {
       failedJobs,
     },
     autoBackup,
+    notifications,
+    discordWebhooks,
   });
 }
 
@@ -66,6 +79,18 @@ const settingsActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("run_auto_backup"),
+  }),
+  z.object({
+    action: z.literal("save_notifications"),
+    enabled: z.boolean(),
+    discordWebhookId: z.string(),
+    email: z.string(),
+    onEmailFailure: z.boolean(),
+    onQuotaWarning: z.boolean(),
+    onBackup: z.boolean(),
+  }),
+  z.object({
+    action: z.literal("test_notification"),
   }),
 ]);
 
@@ -116,6 +141,44 @@ export async function POST(req: Request) {
     if (!result.sent) {
       return NextResponse.json(
         { error: result.error || "Failed to send automated backup" },
+        { status: 400 }
+      );
+    }
+    return NextResponse.json({ success: true, ...result });
+  }
+
+  if (parsed.data.action === "save_notifications") {
+    const email = parsed.data.email.trim();
+    if (email && !z.string().email().safeParse(email).success) {
+      return NextResponse.json(
+        { error: "Please enter a valid alert email address." },
+        { status: 400 }
+      );
+    }
+    const notifications = await saveNotificationConfig({
+      enabled: parsed.data.enabled,
+      discordWebhookId: parsed.data.discordWebhookId,
+      email,
+      onEmailFailure: parsed.data.onEmailFailure,
+      onQuotaWarning: parsed.data.onQuotaWarning,
+      onBackup: parsed.data.onBackup,
+    });
+    return NextResponse.json({ success: true, notifications });
+  }
+
+  if (parsed.data.action === "test_notification") {
+    const result = await sendNotificationAlert(
+      {
+        kind: "test",
+        title: "MailAPI Test Notification",
+        message: "This is a test alert from MailAPI Dashboard Settings.",
+        severity: "info",
+      },
+      true
+    );
+    if (!result.sentDiscord && !result.sentEmail) {
+      return NextResponse.json(
+        { error: result.error || "Configure a Discord webhook or alert email first." },
         { status: 400 }
       );
     }

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Play, User, Download, Upload, Mail, Clock } from "lucide-react";
+import { ShieldCheck, Play, User, Download, Upload, Mail, Clock, Bell } from "lucide-react";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui/primitives";
 import { useToast } from "@/components/providers";
 
@@ -38,6 +38,15 @@ interface SettingsData {
     intervalHours: number;
     lastRun: string | null;
   };
+  notifications?: {
+    enabled: boolean;
+    discordWebhookId: string;
+    email: string;
+    onEmailFailure: boolean;
+    onQuotaWarning: boolean;
+    onBackup: boolean;
+  };
+  discordWebhooks?: Array<{ id: string; name: string }>;
 }
 
 export default function SettingsPage() {
@@ -60,6 +69,14 @@ export default function SettingsPage() {
   const [autoBackupInterval, setAutoBackupInterval] = useState("24");
   const [savingAutoBackup, setSavingAutoBackup] = useState(false);
   const [runningAutoBackup, setRunningAutoBackup] = useState(false);
+  const [notifyEnabled, setNotifyEnabled] = useState(false);
+  const [notifyDiscordWebhookId, setNotifyDiscordWebhookId] = useState("");
+  const [notifyEmail, setNotifyEmail] = useState("");
+  const [notifyOnEmailFailure, setNotifyOnEmailFailure] = useState(true);
+  const [notifyOnQuotaWarning, setNotifyOnQuotaWarning] = useState(true);
+  const [notifyOnBackup, setNotifyOnBackup] = useState(true);
+  const [savingNotifications, setSavingNotifications] = useState(false);
+  const [testingNotification, setTestingNotification] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = async () => {
@@ -80,6 +97,14 @@ export default function SettingsPage() {
         setAutoBackupEnabled(sData.autoBackup.enabled);
         setAutoBackupEmail(sData.autoBackup.email);
         setAutoBackupInterval(String(sData.autoBackup.intervalHours || 24));
+      }
+      if (sData.notifications) {
+        setNotifyEnabled(sData.notifications.enabled);
+        setNotifyDiscordWebhookId(sData.notifications.discordWebhookId);
+        setNotifyEmail(sData.notifications.email);
+        setNotifyOnEmailFailure(sData.notifications.onEmailFailure);
+        setNotifyOnQuotaWarning(sData.notifications.onQuotaWarning);
+        setNotifyOnBackup(sData.notifications.onBackup);
       }
     }
     if (profileRes.ok) {
@@ -282,6 +307,75 @@ export default function SettingsPage() {
       load();
     } finally {
       setRunningAutoBackup(false);
+    }
+  };
+
+  const handleSaveNotifications = async () => {
+    setSavingNotifications(true);
+    try {
+      const res = await fetch("/api/dashboard/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_notifications",
+          enabled: notifyEnabled,
+          discordWebhookId: notifyDiscordWebhookId,
+          email: notifyEmail,
+          onEmailFailure: notifyOnEmailFailure,
+          onQuotaWarning: notifyOnQuotaWarning,
+          onBackup: notifyOnBackup,
+        }),
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        toast({
+          title: "Could not save notification settings",
+          description: result.error || `HTTP ${res.status}`,
+          variant: "error",
+        });
+        return;
+      }
+      toast({
+        title: "Notification settings saved",
+        description: notifyEnabled
+          ? "Real-time alerts are active."
+          : "External alert notifications disabled.",
+        variant: "success",
+      });
+      load();
+    } finally {
+      setSavingNotifications(false);
+    }
+  };
+
+  const handleTestNotification = async () => {
+    setTestingNotification(true);
+    try {
+      const res = await fetch("/api/dashboard/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "test_notification" }),
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        toast({
+          title: "Test notification failed",
+          description: result.error || `HTTP ${res.status}`,
+          variant: "error",
+        });
+        return;
+      }
+      const channels = [
+        result.sentDiscord ? "Discord" : null,
+        result.sentEmail ? "Email" : null,
+      ].filter(Boolean);
+      toast({
+        title: "Test notification sent",
+        description: `Delivered via ${channels.join(" & ")}.`,
+        variant: "success",
+      });
+    } finally {
+      setTestingNotification(false);
     }
   };
 
@@ -577,6 +671,107 @@ export default function SettingsPage() {
               Send Backup Now
             </Button>
           </div>
+        </div>
+      </Card>
+
+      {/* Failure & Alert Notifications */}
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold flex items-center gap-1.5">
+              <Bell className="w-4 h-4 text-zinc-500" />
+              Failure & Alert Notifications
+            </h2>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Receive real-time alerts in Discord or by Email when deliveries fail, SMTP quotas run low, or backups complete.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={notifyEnabled}
+              onChange={(e) => setNotifyEnabled(e.target.checked)}
+              className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+            />
+            Enable external alerts
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <Label>Discord Webhook (optional)</Label>
+            <Select
+              value={notifyDiscordWebhookId}
+              onChange={(e) => setNotifyDiscordWebhookId(e.target.value)}
+            >
+              <option value="">None</option>
+              {(data?.discordWebhooks || []).map((wh) => (
+                <option key={wh.id} value={wh.id}>
+                  {wh.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label>Alert Email (optional)</Label>
+            <Input
+              type="email"
+              placeholder="alerts@yourdomain.com"
+              value={notifyEmail}
+              onChange={(e) => setNotifyEmail(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-700 dark:text-zinc-300">
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifyOnEmailFailure}
+              onChange={(e) => setNotifyOnEmailFailure(e.target.checked)}
+              className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+            />
+            Email delivery failures
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifyOnQuotaWarning}
+              onChange={(e) => setNotifyOnQuotaWarning(e.target.checked)}
+              className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+            />
+            SMTP daily quota warnings
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifyOnBackup}
+              onChange={(e) => setNotifyOnBackup(e.target.checked)}
+              className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+            />
+            Automated backup status
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSaveNotifications}
+            loading={savingNotifications}
+          >
+            Save Notification Settings
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleTestNotification}
+            loading={testingNotification}
+            disabled={!notifyDiscordWebhookId && !notifyEmail.trim()}
+          >
+            <Bell className="w-3.5 h-3.5" />
+            Send Test Alert
+          </Button>
         </div>
       </Card>
 

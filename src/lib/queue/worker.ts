@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { resolveSmtpAccountForApp, sendViaSmtp, type SmtpAttachment } from "@/lib/smtp/provider";
 import { findBlockedRecipients } from "@/lib/blocklist";
 import { runAutoBackupIfDue } from "@/lib/backup-scheduler";
+import { sendNotificationAlert } from "@/lib/notifications";
 
 const RETRY_DELAYS_MS = [30_000, 120_000, 600_000]; // 30s, 2m, 10m
 
@@ -183,6 +184,13 @@ export async function processEmailQueue(batchSize: number = 20): Promise<{
             },
           });
           failed += 1;
+          sendNotificationAlert({
+            kind: "email_failure",
+            title: "Email delivery failed",
+            message: `Subject: ${job.subject || "(no subject)"}\nError: ${result.error || "SMTP send failed"}`,
+            severity: "error",
+            dedupeKey: `email-fail:${job.id}`,
+          }).catch(() => {});
         }
       }
     }

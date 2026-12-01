@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { generateEncryptedBackup } from "@/lib/backup";
 import { resolveSmtpAccountForApp, sendViaSmtp } from "@/lib/smtp/provider";
 import { getAppUrl } from "@/lib/env";
+import { sendNotificationAlert } from "@/lib/notifications";
 
 const KEYS = {
   enabled: "auto_backup_enabled",
@@ -175,6 +176,13 @@ export async function runAutoBackupIfDue(force = false): Promise<AutoBackupRunRe
     });
 
     if (!sendResult.accepted) {
+      sendNotificationAlert({
+        kind: "backup",
+        title: "Automated encrypted backup failed",
+        message: `Failed to email ${filename} to ${config.email}: ${sendResult.error || "SMTP rejected backup email"}`,
+        severity: "error",
+        dedupeKey: "backup-fail",
+      }).catch(() => {});
       return {
         ran: true,
         sent: false,
@@ -185,6 +193,13 @@ export async function runAutoBackupIfDue(force = false): Promise<AutoBackupRunRe
     }
 
     await upsertSetting(KEYS.lastRun, new Date().toISOString());
+
+    sendNotificationAlert({
+      kind: "backup",
+      title: "Automated encrypted backup sent",
+      message: `Sent ${filename} to ${config.email}.`,
+      severity: "success",
+    }).catch(() => {});
 
     return {
       ran: true,

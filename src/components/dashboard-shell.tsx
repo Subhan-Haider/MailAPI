@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import logo from "@/app/icon.png";
 import Link from "next/link";
@@ -22,35 +22,22 @@ import {
   Menu,
   X,
   Webhook,
+  Bell,
+  CheckCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers";
 
-const NAV_GROUPS = [
-  {
-    label: "Workspace",
-    items: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: "/dashboard/smtp", label: "SMTP Accounts", icon: Server },
-      { href: "/dashboard/discord", label: "Discord Webhooks", icon: Webhook },
-      { href: "/dashboard/applications", label: "Applications", icon: AppWindow },
-      { href: "/dashboard/settings", label: "Settings", icon: Settings },
-    ],
-  },
-  {
-    label: "Email operations",
-    items: [
-      { href: "/dashboard/templates", label: "Email Templates", icon: FileCode2 },
-      { href: "/dashboard/logs", label: "Email Logs", icon: ScrollText },
-    ],
-  },
-  {
-    label: "Developer",
-    items: [
-      { href: "/dashboard/keys", label: "API Keys", icon: KeyRound },
-      { href: "/dashboard/docs", label: "API Documentation", icon: BookOpen },
-    ],
-  },
+const NAV_ITEMS = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/smtp", label: "SMTP Accounts", icon: Server },
+  { href: "/dashboard/discord", label: "Discord Webhooks", icon: Webhook },
+  { href: "/dashboard/applications", label: "Applications", icon: AppWindow },
+  { href: "/dashboard/keys", label: "API Keys", icon: KeyRound },
+  { href: "/dashboard/templates", label: "Email Templates", icon: FileCode2 },
+  { href: "/dashboard/logs", label: "Email Logs", icon: ScrollText },
+  { href: "/dashboard/docs", label: "API Documentation", icon: BookOpen },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
 const iconButtonClass =
@@ -69,6 +56,53 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: string;
+      type: "error" | "warning" | "info" | "success";
+      title: string;
+      message: string;
+      createdAt: string;
+      href: string;
+      unread: boolean;
+    }>
+  >([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadNotifications = async () => {
+    try {
+      const res = await fetch("/api/dashboard/notifications", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      setNotifications(json.notifications || []);
+      setUnreadCount(json.unreadCount || 0);
+    } catch {
+      // ignore transient network errors
+    }
+  };
+
+  useEffect(() => {
+    loadNotifications();
+    const timer = setInterval(loadNotifications, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleMarkAllRead = async () => {
+    try {
+      const res = await fetch("/api/dashboard/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_read" }),
+      });
+      if (res.ok) {
+        setUnreadCount(0);
+        setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const initials = (user.name || user.email || "U")
     .split(" ")
@@ -84,7 +118,7 @@ export function DashboardShell({
         src={user.avatar}
         alt={user.name}
         onError={() => setAvatarError(true)}
-        className={`${sizeClass} rounded-full object-cover border border-[color:var(--surface-border)] shrink-0`}
+        className={`${sizeClass} rounded-full object-cover border border-zinc-200 dark:border-zinc-800 shrink-0`}
       />
     ) : (
       <div
@@ -100,39 +134,32 @@ export function DashboardShell({
     router.refresh();
   };
 
-  const renderNav = (compact: boolean, closeOnNavigate = false) => (
-    <nav aria-label="Dashboard" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
-      {NAV_GROUPS.map((group, index) => (
-        <div key={group.label} className={cn(index > 0 && "mt-4 border-t border-[color:var(--surface-border)] pt-3")}>
-          {!compact && <p className="mb-1.5 px-3 text-xs font-medium text-zinc-500 dark:text-zinc-400">{group.label}</p>}
-          <ul className="space-y-0.5">
-            {group.items.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
-              return (
-                <li key={href}>
-                  <Link
-                    aria-current={active ? "page" : undefined}
-                    aria-label={compact ? label : undefined}
-                    href={href}
-                    onClick={closeOnNavigate ? () => setMobileOpen(false) : undefined}
-                    title={compact ? label : undefined}
-                    className={cn(
-                      "flex h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors",
-                      compact ? "justify-center" : "px-3",
-                      active
-                        ? "bg-[var(--brand-tint)] text-blue-800 dark:text-blue-200"
-                        : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                    )}
-                  >
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
-                    {!compact && <span className="truncate">{label}</span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+  const renderNav = (isMobile = false) => (
+    <nav className="flex-1 space-y-1 px-2.5 py-3">
+      {NAV_ITEMS.map((item) => {
+        const active =
+          item.href === "/dashboard"
+            ? pathname === "/dashboard"
+            : pathname.startsWith(item.href);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => isMobile && setMobileOpen(false)}
+            title={collapsed && !isMobile ? item.label : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+              active
+                ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800/80 dark:text-zinc-50"
+                : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+            )}
+          >
+            <Icon className="w-4 h-4 shrink-0" />
+            {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+          </Link>
+        );
+      })}
     </nav>
   );
 
@@ -147,6 +174,24 @@ export function DashboardShell({
           </div>
         )}
         <div className={cn("flex items-center", compact && "flex-col")}>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !notifOpen;
+              setNotifOpen(next);
+              if (next) loadNotifications();
+            }}
+            aria-label="Notifications"
+            title="Notifications"
+            className={cn(iconButtonClass, "relative")}
+          >
+            <Bell className="size-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center leading-none">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </button>
           <button type="button" onClick={toggleTheme} aria-label="Toggle theme" title="Toggle theme" className={iconButtonClass}>
             {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
@@ -159,69 +204,249 @@ export function DashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[var(--background)]">
+    <div className="min-h-screen flex bg-zinc-50/50 dark:bg-zinc-950">
+      {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 flex-col self-start border-r border-[color:var(--surface-border)] bg-[var(--surface)] transition-[width] duration-200 motion-reduce:transition-none md:flex",
-          collapsed ? "w-[4.25rem]" : "w-64"
+          "hidden md:flex flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-all duration-200 shrink-0",
+          collapsed ? "w-16" : "w-60"
         )}
       >
-        <div className={cn(
-          "flex shrink-0 items-center border-b border-[color:var(--surface-border)]",
-          collapsed ? "flex-col gap-2 py-3" : "h-16 justify-between gap-2 px-4"
-        )}>
-          <Link href="/dashboard" aria-label="MailAPI overview" className="flex min-w-0 items-center gap-2.5 rounded-md">
-            <Image src={logo} alt="" width={32} height={32} unoptimized className="shrink-0" />
-            {!collapsed && <span className="truncate text-base font-semibold tracking-tight">MailAPI</span>}
+        <div className="h-14 flex items-center justify-between px-3.5 border-b border-zinc-200 dark:border-zinc-800">
+          <Link href="/dashboard" aria-label={collapsed ? "MailAPI" : undefined} className="flex items-center gap-2.5 overflow-hidden">
+            <Image src={logo} alt="" width={28} height={28} unoptimized className="shrink-0" />
+            {!collapsed && (
+              <span className="font-semibold tracking-tight text-sm text-zinc-950 dark:text-zinc-50">
+                MailAPI
+              </span>
+            )}
           </Link>
-          <button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={iconButtonClass}>
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
           </button>
         </div>
 
-        {renderNav(collapsed)}
-        {renderAccount(collapsed)}
+        {renderNav(false)}
+
+        <div className="border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
+          {!collapsed ? (
+            <div className="flex items-center gap-2.5 px-1.5 py-1">
+              {renderAvatar("w-8 h-8 text-xs")}
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                  {user.name}
+                </p>
+                <p className="text-[11px] text-zinc-500 truncate">{user.email}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-center py-1" title={`${user.name} (${user.email})`}>
+              {renderAvatar("w-8 h-8 text-xs")}
+            </div>
+          )}
+          <div className={cn("flex items-center gap-1", collapsed ? "flex-col" : "justify-between")}>
+            <button
+              onClick={toggleTheme}
+              className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
+              title="Toggle theme"
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {!collapsed && <span>{theme === "dark" ? "Light" : "Dark"}</span>}
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+              title="Sign out"
+            >
+              <LogOut className="w-4 h-4" />
+              {!collapsed && <span>Sign out</span>}
+            </button>
+          </div>
+        </div>
       </aside>
 
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden" onKeyDown={(event) => {
-          if (event.key === "Escape") setMobileOpen(false);
-        }}>
-          <div aria-hidden="true" className="absolute inset-0 bg-slate-950/45" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex h-dvh w-72 max-w-[88vw] flex-col border-r border-[color:var(--surface-border)] bg-[var(--surface)] shadow-xl">
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[color:var(--surface-border)] px-4">
-              <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 font-semibold tracking-tight">
-                <Image src={logo} alt="" width={32} height={32} unoptimized />
-                MailAPI
-              </Link>
-              <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close sidebar" className={iconButtonClass}>
-                <X className="size-5" />
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[80vw] bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 flex flex-col z-10">
+            <div className="h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-2">
+                <Image src={logo} alt="" width={28} height={28} unoptimized className="shrink-0" />
+                <span className="font-semibold text-sm">MailAPI</span>
+              </div>
+              <button onClick={() => setMobileOpen(false)} className="p-1 text-zinc-500">
+                <X className="w-5 h-5" />
               </button>
             </div>
-            {renderNav(false, true)}
-            {renderAccount(false)}
+            {renderNav(true)}
+            <div className="border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-between">
+              <button
+                onClick={toggleTheme}
+                className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 px-2 py-1.5"
+              >
+                {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+              </button>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1.5 text-xs text-red-600 px-2 py-1.5"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign out</span>
+              </button>
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="md:hidden h-16 flex items-center justify-between px-4 border-b border-[color:var(--surface-border)] bg-[var(--surface)]">
+        <header className="md:hidden h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
           <div className="flex items-center gap-2.5">
-            <button type="button" aria-label="Open sidebar" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="p-1.5 -ml-1.5 text-zinc-600 dark:text-zinc-400">
+            <button onClick={() => setMobileOpen(true)} className="p-1.5 -ml-1.5 text-zinc-600 dark:text-zinc-400">
               <Menu className="w-5 h-5" />
             </button>
             <Image src={logo} alt="" width={24} height={24} unoptimized className="shrink-0" />
             <span className="font-semibold text-sm">MailAPI</span>
           </div>
-          <button type="button" aria-label="Toggle theme" onClick={toggleTheme} className="p-1.5 text-zinc-600 dark:text-zinc-400">
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => {
+                const next = !notifOpen;
+                setNotifOpen(next);
+                if (next) loadNotifications();
+              }}
+              className="relative p-1.5 text-zinc-600 dark:text-zinc-400"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute top-0.5 right-0.5 min-w-3.5 h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[9px] font-semibold flex items-center justify-center leading-none">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+            <button type="button" aria-label="Toggle theme" onClick={toggleTheme} className="p-1.5 text-zinc-600 dark:text-zinc-400">
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:px-10 lg:py-9 max-w-7xl w-full mx-auto">
+        {notifOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-end p-4 sm:p-6 bg-slate-950/30"
+            onClick={() => setNotifOpen(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-xl border border-[color:var(--surface-border)] bg-[var(--surface)] shadow-xl overflow-hidden mt-12 md:mt-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[color:var(--surface-border)]">
+                <div className="flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-zinc-500" />
+                  <h2 className="text-sm font-semibold">Notifications</h2>
+                  {unreadCount > 0 && (
+                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-600 dark:text-red-400">
+                      {unreadCount} new
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      Mark read
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(false)}
+                    aria-label="Close notifications"
+                    className={iconButtonClass}
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="max-h-96 overflow-y-auto divide-y divide-[color:var(--surface-border)]">
+                {notifications.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-xs text-zinc-500">
+                    No alerts or notifications yet.
+                  </div>
+                ) : (
+                  notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        router.push(n.href);
+                      }}
+                      className={cn(
+                        "w-full text-left px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition-colors flex items-start gap-2.5 cursor-pointer",
+                        n.unread && "bg-blue-500/5"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "mt-1.5 w-2 h-2 rounded-full shrink-0",
+                          n.type === "error"
+                            ? "bg-red-500"
+                            : n.type === "warning"
+                              ? "bg-amber-500"
+                              : n.type === "success"
+                                ? "bg-emerald-500"
+                                : "bg-blue-500"
+                        )}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold truncate">{n.title}</p>
+                          <span className="text-[10px] text-zinc-400 shrink-0">
+                            {new Date(n.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
+                          {n.message}
+                        </p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+
+              <div className="px-4 py-2.5 border-t border-[color:var(--surface-border)] flex items-center justify-between text-xs">
+                <Link
+                  href="/dashboard/settings"
+                  onClick={() => setNotifOpen(false)}
+                  className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                >
+                  Configure alert channels →
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
           {children}
         </main>
       </div>
