@@ -70,7 +70,7 @@ const emptyForm = {
   port: 587,
   username: "",
   password: "",
-  senderName: "MailAPI",
+  senderName: "Mailhub",
   senderEmail: "",
   secure: false,
   requireTls: true,
@@ -287,7 +287,7 @@ export default function SmtpAccountsPage() {
         <EmptyState
           icon={Server}
           title="No SMTP accounts configured"
-          description="Add a Gmail, Outlook, or custom SMTP server to start sending emails via MailAPI."
+          description="Add a Gmail, Outlook, or custom SMTP server to start sending emails via Mailhub."
           action={<Button onClick={openCreate}>Add SMTP Account</Button>}
         />
       ) : (
@@ -344,9 +344,8 @@ export default function SmtpAccountsPage() {
                           aria-label={`Daily usage for ${acc.name}`}
                           value={Math.max(0, Math.min(usedToday, acc.dailyLimit))}
                           max={acc.dailyLimit}
-                          className={`mt-2 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent ${
-                            limitReached ? "[&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" : "[&::-webkit-progress-value]:bg-blue-600 [&::-moz-progress-bar]:bg-blue-600"
-                          }`}
+                          className={`mt-2 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent ${limitReached ? "[&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" : "[&::-webkit-progress-value]:bg-blue-600 [&::-moz-progress-bar]:bg-blue-600"
+                            }`}
                         />
                       )}
                       {limitReached && <Badge variant="warning" className="mt-2">Daily limit reached</Badge>}
@@ -508,7 +507,7 @@ export default function SmtpAccountsPage() {
               <Label>Sender Name</Label>
               <Input
                 required
-                placeholder="MailAPI"
+                placeholder="Mailhub"
                 value={form.senderName}
                 onChange={(e) => setForm({ ...form, senderName: e.target.value })}
               />

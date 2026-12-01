@@ -29,23 +29,31 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers";
 
 const NAV_GROUPS = [
-  { label: "Workspace", items: [
+  {
+    label: "Workspace", items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/dashboard/smtp", label: "SMTP Accounts", icon: Server },
       { href: "/dashboard/discord", label: "Discord Webhooks", icon: Webhook },
       { href: "/dashboard/applications", label: "Applications", icon: AppWindow },
-  ] },
-  { label: "Developer", items: [
+    ]
+  },
+  {
+    label: "Developer", items: [
       { href: "/dashboard/keys", label: "API Keys", icon: KeyRound },
       { href: "/dashboard/docs", label: "API Documentation", icon: BookOpen },
-  ] },
-  { label: "Email operations", items: [
+    ]
+  },
+  {
+    label: "Email operations", items: [
       { href: "/dashboard/templates", label: "Email Templates", icon: FileCode2 },
       { href: "/dashboard/logs", label: "Email Logs", icon: ScrollText },
-  ] },
-  { label: "Preferences", items: [
+    ]
+  },
+  {
+    label: "Preferences", items: [
       { href: "/dashboard/settings", label: "Settings", icon: Settings },
-  ] },
+    ]
+  },
 ];
 
 const iconButtonClass =
@@ -126,6 +134,7 @@ export function DashboardShell({
         src={user.avatar}
         alt={user.name}
         onError={() => setAvatarError(true)}
+        suppressHydrationWarning
         className={`${sizeClass} rounded-full object-cover border border-zinc-200 dark:border-zinc-800 shrink-0`}
       />
     ) : (
@@ -228,226 +237,226 @@ export function DashboardShell({
         </div>
       </div>
     </div>
-          );
+  );
 
-          return (
-          <div className="min-h-screen flex bg-zinc-50/50 dark:bg-zinc-950">
-            {/* Desktop Sidebar */}
-            <aside
-              className={cn(
+  return (
+    <div className="min-h-screen flex bg-zinc-50/50 dark:bg-zinc-950">
+      {/* Desktop Sidebar */}
+      <aside
+        className={cn(
           "sticky top-0 hidden h-dvh self-start md:flex flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-[width] duration-200 motion-reduce:transition-none shrink-0",
-                collapsed ? "w-[4.25rem]" : "w-60"
-              )}
-            >
-                <div
-                  className={cn(
-                    "flex shrink-0 items-center border-b border-zinc-200 dark:border-zinc-800",
-                    collapsed ? "flex-col gap-2 py-3" : "h-16 justify-between px-4"
-                  )}
-                >
-                  <Link href="/dashboard" aria-label={collapsed ? "MailAPI" : undefined} className="flex items-center gap-2.5 overflow-hidden">
-                    <Image src={logo} alt="" width={32} height={32} unoptimized className="shrink-0" />
-                    {!collapsed && (
-                      <span className="font-semibold tracking-tight text-base text-zinc-950 dark:text-zinc-50">
-                        MailAPI
-                      </span>
-                    )}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setCollapsed(!collapsed)}
-                    className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
-                    title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                  >
-                    {collapsed ? (
-                      <PanelLeftOpen className="w-4 h-4" />
-                    ) : (
-                      <PanelLeftClose className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-
-                {renderNav(false)}
-                {renderAccount(collapsed)}
-            </aside>
-
-            {/* Mobile Drawer */}
-            {mobileOpen && (
-              <div className="fixed inset-0 z-50 md:hidden flex">
-                <div
-                  className="fixed inset-0 bg-black/50"
-                  onClick={() => setMobileOpen(false)}
-                />
-                <aside className="relative w-64 max-w-[80vw] bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 flex flex-col z-10">
-                  <div className="h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800">
-                    <div className="flex items-center gap-2">
-                      <Image src={logo} alt="" width={32} height={32} unoptimized className="shrink-0" />
-                      <span className="font-semibold text-sm">MailAPI</span>
-                    </div>
-                    <button type="button" aria-label="Close sidebar" onClick={() => setMobileOpen(false)} className="p-1 text-zinc-500">
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-                  {renderNav(true)}
-                  <div className="border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-between">
-                    <button
-                      onClick={toggleTheme}
-                      className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 px-2 py-1.5"
-                    >
-                      {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                      <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-                    </button>
-                    <button
-                      onClick={handleLogout}
-                      className="flex items-center gap-1.5 text-xs text-red-600 px-2 py-1.5"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>Sign out</span>
-                    </button>
-                  </div>
-                </aside>
-              </div>
+          collapsed ? "w-[4.25rem]" : "w-60"
+        )}
+      >
+        <div
+          className={cn(
+            "flex shrink-0 items-center border-b border-zinc-200 dark:border-zinc-800",
+            collapsed ? "flex-col gap-2 py-3" : "h-16 justify-between px-4"
+          )}
+        >
+          <Link href="/dashboard" aria-label={collapsed ? "Mailhub" : undefined} className="flex items-center gap-2.5 overflow-hidden">
+            <Image src={logo} alt="" width={32} height={32} unoptimized suppressHydrationWarning className="shrink-0" />
+            {!collapsed && (
+              <span className="font-semibold tracking-tight text-base text-zinc-950 dark:text-zinc-50">
+                Mailhub
+              </span>
             )}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
+        </div>
 
-            {/* Main Content */}
-            <div className="flex-1 flex flex-col min-w-0">
-              <header className="md:hidden h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-                <div className="flex items-center gap-2.5">
-                  <button type="button" aria-label="Open sidebar" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="p-1.5 -ml-1.5 text-zinc-600 dark:text-zinc-400">
-                    <Menu className="w-5 h-5" />
-                  </button>
-                  <Image src={logo} alt="" width={24} height={24} unoptimized className="shrink-0" />
-                  <span className="font-semibold text-sm">MailAPI</span>
+        {renderNav(false)}
+        {renderAccount(collapsed)}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[80vw] bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 flex flex-col z-10">
+            <div className="h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-2">
+                <Image src={logo} alt="" width={32} height={32} unoptimized suppressHydrationWarning className="shrink-0" />
+                <span className="font-semibold text-sm">Mailhub</span>
+              </div>
+              <button type="button" aria-label="Close sidebar" onClick={() => setMobileOpen(false)} className="p-1 text-zinc-500">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderNav(true)}
+            <div className="border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-between">
+              <button
+                onClick={toggleTheme}
+                className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 px-2 py-1.5"
+              >
+                {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+              </button>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1.5 text-xs text-red-600 px-2 py-1.5"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="md:hidden h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <div className="flex items-center gap-2.5">
+            <button type="button" aria-label="Open sidebar" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="p-1.5 -ml-1.5 text-zinc-600 dark:text-zinc-400">
+              <Menu className="w-5 h-5" />
+            </button>
+            <Image src={logo} alt="" width={24} height={24} unoptimized suppressHydrationWarning className="shrink-0" />
+            <span className="font-semibold text-sm">Mailhub</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => {
+                const next = !notifOpen;
+                setNotifOpen(next);
+                if (next) loadNotifications();
+              }}
+              className="relative p-1.5 text-zinc-600 dark:text-zinc-400"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute top-0.5 right-0.5 min-w-3.5 h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[9px] font-semibold flex items-center justify-center leading-none">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+            <button type="button" aria-label="Toggle theme" onClick={toggleTheme} className="p-1.5 text-zinc-600 dark:text-zinc-400">
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </header>
+
+        {notifOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-end p-4 sm:p-6 bg-slate-950/30"
+            onClick={() => setNotifOpen(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-xl border border-[color:var(--surface-border)] bg-[var(--surface)] shadow-xl overflow-hidden mt-12 md:mt-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[color:var(--surface-border)]">
+                <div className="flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-zinc-500" />
+                  <h2 className="text-sm font-semibold">Notifications</h2>
+                  {unreadCount > 0 && (
+                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-600 dark:text-red-400">
+                      {unreadCount} new
+                    </span>
+                  )}
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      Mark read
+                    </button>
+                  )}
                   <button
                     type="button"
-                    aria-label="Notifications"
-                    onClick={() => {
-                      const next = !notifOpen;
-                      setNotifOpen(next);
-                      if (next) loadNotifications();
-                    }}
-                    className="relative p-1.5 text-zinc-600 dark:text-zinc-400"
+                    onClick={() => setNotifOpen(false)}
+                    aria-label="Close notifications"
+                    className={iconButtonClass}
                   >
-                    <Bell className="w-4 h-4" />
-                    {unreadCount > 0 && (
-                      <span className="absolute top-0.5 right-0.5 min-w-3.5 h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[9px] font-semibold flex items-center justify-center leading-none">
-                        {unreadCount > 9 ? "9+" : unreadCount}
-                      </span>
-                    )}
-                  </button>
-                  <button type="button" aria-label="Toggle theme" onClick={toggleTheme} className="p-1.5 text-zinc-600 dark:text-zinc-400">
-                    {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                    <X className="size-4" />
                   </button>
                 </div>
-              </header>
+              </div>
 
-              {notifOpen && (
-                <div
-                  className="fixed inset-0 z-50 flex items-start justify-end p-4 sm:p-6 bg-slate-950/30"
-                  onClick={() => setNotifOpen(false)}
-                >
-                  <div
-                    className="w-full max-w-md rounded-xl border border-[color:var(--surface-border)] bg-[var(--surface)] shadow-xl overflow-hidden mt-12 md:mt-0"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-[color:var(--surface-border)]">
-                      <div className="flex items-center gap-2">
-                        <Bell className="w-4 h-4 text-zinc-500" />
-                        <h2 className="text-sm font-semibold">Notifications</h2>
-                        {unreadCount > 0 && (
-                          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-600 dark:text-red-400">
-                            {unreadCount} new
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {unreadCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={handleMarkAllRead}
-                            className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
-                          >
-                            <CheckCheck className="w-3.5 h-3.5" />
-                            Mark read
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setNotifOpen(false)}
-                          aria-label="Close notifications"
-                          className={iconButtonClass}
-                        >
-                          <X className="size-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="max-h-96 overflow-y-auto divide-y divide-[color:var(--surface-border)]">
-                      {notifications.length === 0 ? (
-                        <div className="px-4 py-8 text-center text-xs text-zinc-500">
-                          No alerts or notifications yet.
-                        </div>
-                      ) : (
-                        notifications.map((n) => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => {
-                              setNotifOpen(false);
-                              router.push(n.href);
-                            }}
-                            className={cn(
-                              "w-full text-left px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition-colors flex items-start gap-2.5 cursor-pointer",
-                              n.unread && "bg-blue-500/5"
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "mt-1.5 w-2 h-2 rounded-full shrink-0",
-                                n.type === "error"
-                                  ? "bg-red-500"
-                                  : n.type === "warning"
-                                    ? "bg-amber-500"
-                                    : n.type === "success"
-                                      ? "bg-emerald-500"
-                                      : "bg-blue-500"
-                              )}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs font-semibold truncate">{n.title}</p>
-                                <span className="text-[10px] text-zinc-400 shrink-0">
-                                  {new Date(n.createdAt).toLocaleString()}
-                                </span>
-                              </div>
-                              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
-                                {n.message}
-                              </p>
-                            </div>
-                          </button>
-                        ))
-                      )}
-                    </div>
-
-                    <div className="px-4 py-2.5 border-t border-[color:var(--surface-border)] flex items-center justify-between text-xs">
-                      <Link
-                        href="/dashboard/settings"
-                        onClick={() => setNotifOpen(false)}
-                        className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
-                      >
-                        Configure alert channels →
-                      </Link>
-                    </div>
+              <div className="max-h-96 overflow-y-auto divide-y divide-[color:var(--surface-border)]">
+                {notifications.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-xs text-zinc-500">
+                    No alerts or notifications yet.
                   </div>
-                </div>
-              )}
+                ) : (
+                  notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        router.push(n.href);
+                      }}
+                      className={cn(
+                        "w-full text-left px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition-colors flex items-start gap-2.5 cursor-pointer",
+                        n.unread && "bg-blue-500/5"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "mt-1.5 w-2 h-2 rounded-full shrink-0",
+                          n.type === "error"
+                            ? "bg-red-500"
+                            : n.type === "warning"
+                              ? "bg-amber-500"
+                              : n.type === "success"
+                                ? "bg-emerald-500"
+                                : "bg-blue-500"
+                        )}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold truncate">{n.title}</p>
+                          <span className="text-[10px] text-zinc-400 shrink-0">
+                            {new Date(n.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
+                          {n.message}
+                        </p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
 
-              <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
-                {children}
-              </main>
+              <div className="px-4 py-2.5 border-t border-[color:var(--surface-border)] flex items-center justify-between text-xs">
+                <Link
+                  href="/dashboard/settings"
+                  onClick={() => setNotifOpen(false)}
+                  className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                >
+                  Configure alert channels →
+                </Link>
+              </div>
             </div>
           </div>
-          );
+        )}
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
 }

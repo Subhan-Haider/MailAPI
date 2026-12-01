@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        "User-Agent": "MailAPI/1.0",
+        "User-Agent": "Mailhub/1.0",
       },
       body: JSON.stringify({
         email,
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     const detail = err instanceof Error ? err.message : "Unknown upstream error";
-    console.error("[MailAPI Login] Upstream auth error:", detail);
+    console.error("[Mailhub Login] Upstream auth error:", detail);
     return NextResponse.json(
       { error: `Unable to reach authentication service (${detail}).` },
       { status: 502 }

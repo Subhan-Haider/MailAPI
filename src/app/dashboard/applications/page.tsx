@@ -189,7 +189,7 @@ export default function ApplicationsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Applications</h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Register external websites and services that send emails through MailAPI.
+            Register external websites and services that send emails through Mailhub.
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -267,9 +267,8 @@ export default function ApplicationsPage() {
                         aria-label={`Daily email usage for ${app.name}`}
                         value={Math.max(0, Math.min(app.usedToday, app.dailyLimit))}
                         max={app.dailyLimit}
-                        className={`mt-2.5 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent ${
-                          limitReached ? "[&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" : "[&::-webkit-progress-value]:bg-blue-600 [&::-moz-progress-bar]:bg-blue-600"
-                        }`}
+                        className={`mt-2.5 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent ${limitReached ? "[&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" : "[&::-webkit-progress-value]:bg-blue-600 [&::-moz-progress-bar]:bg-blue-600"
+                          }`}
                       />
                     )}
                     {limitReached && <Badge variant="warning" className="mt-2">Daily limit reached</Badge>}

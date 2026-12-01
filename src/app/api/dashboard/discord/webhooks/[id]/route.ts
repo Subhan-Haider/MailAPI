@@ -129,8 +129,8 @@ export async function POST(
     Object.keys(body).length > 0
       ? body
       : {
-          content: `Test notification from **MailAPI** (${webhook.name})`,
-        }
+        content: `Test notification from **Mailhub** (${webhook.name})`,
+      }
   );
 
   if (!parsed.success) {

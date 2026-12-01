@@ -170,8 +170,8 @@ export async function POST(req: Request) {
     const result = await sendNotificationAlert(
       {
         kind: "test",
-        title: "MailAPI Test Notification",
-        message: "This is a test alert from MailAPI Dashboard Settings.",
+        title: "Mailhub Test Notification",
+        message: "This is a test alert from Mailhub Dashboard Settings.",
         severity: "info",
       },
       true

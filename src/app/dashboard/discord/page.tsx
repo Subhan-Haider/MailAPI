@@ -241,7 +241,7 @@ export default function DiscordWebhooksPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          content: `Test message from **MailAPI** (${wh.name})`,
+          content: `Test message from **Mailhub** (${wh.name})`,
         }),
       });
       const d = await res.json();
@@ -274,19 +274,19 @@ export default function DiscordWebhooksPage() {
   const buildComposerPayload = () => {
     const embeds = useEmbed
       ? [
-          {
-            ...(embedTitle ? { title: embedTitle } : {}),
-            ...(embedDesc ? { description: embedDesc } : {}),
-            color: hexToDiscordInt(embedColor),
-            ...(embedFooter ? { footer: { text: embedFooter } } : {}),
-            ...(embedThumb ? { thumbnail: { url: embedThumb } } : {}),
-            ...(embedImage ? { image: { url: embedImage } } : {}),
-            ...(embedFields.filter((f) => f.name && f.value).length > 0
-              ? { fields: embedFields.filter((f) => f.name && f.value) }
-              : {}),
-            timestamp: new Date().toISOString(),
-          },
-        ]
+        {
+          ...(embedTitle ? { title: embedTitle } : {}),
+          ...(embedDesc ? { description: embedDesc } : {}),
+          color: hexToDiscordInt(embedColor),
+          ...(embedFooter ? { footer: { text: embedFooter } } : {}),
+          ...(embedThumb ? { thumbnail: { url: embedThumb } } : {}),
+          ...(embedImage ? { image: { url: embedImage } } : {}),
+          ...(embedFields.filter((f) => f.name && f.value).length > 0
+            ? { fields: embedFields.filter((f) => f.name && f.value) }
+            : {}),
+          timestamp: new Date().toISOString(),
+        },
+      ]
       : undefined;
 
     return {
@@ -458,7 +458,7 @@ export default function DiscordWebhooksPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Discord Webhooks</h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Send Discord notifications through MailAPI. Webhook URLs are encrypted at rest.
+            Send Discord notifications through Mailhub. Webhook URLs are encrypted at rest.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -484,11 +484,10 @@ export default function DiscordWebhooksPage() {
             type="button"
             onClick={() => setTab(id)}
             aria-pressed={tab === id}
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm ${
-              tab === id
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm ${tab === id
                 ? "bg-[var(--brand-tint)] text-blue-800 dark:text-blue-200"
                 : "text-zinc-600 hover:bg-[var(--surface)] dark:text-zinc-400"
-            }`}
+              }`}
           >
             <Icon aria-hidden="true" className="size-4" />
             {label}
@@ -503,7 +502,7 @@ export default function DiscordWebhooksPage() {
           <EmptyState
             icon={Webhook}
             title="No Discord webhooks added"
-            description="Add an incoming Discord webhook URL to start sending rich notifications through MailAPI."
+            description="Add an incoming Discord webhook URL to start sending rich notifications through Mailhub."
             action={<Button onClick={openCreate}>Add Webhook</Button>}
           />
         ) : (
@@ -627,7 +626,7 @@ export default function DiscordWebhooksPage() {
                 <div>
                   <Label>Bot Username Override</Label>
                   <Input
-                    placeholder={selectedWebhook?.defaultUsername || "MailAPI Bot"}
+                    placeholder={selectedWebhook?.defaultUsername || "Mailhub Bot"}
                     value={compUsername}
                     onChange={(e) => setCompUsername(e.target.value)}
                   />
@@ -814,7 +813,7 @@ export default function DiscordWebhooksPage() {
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     <span className="font-semibold text-white text-sm">
-                      {compUsername || selectedWebhook?.defaultUsername || "MailAPI Bot"}
+                      {compUsername || selectedWebhook?.defaultUsername || "Mailhub Bot"}
                     </span>
                     <span className="text-[10px] bg-[#5865F2] text-white px-1 py-0.2 rounded font-semibold">
                       APP
@@ -957,8 +956,8 @@ export default function DiscordWebhooksPage() {
                             l.status === "sent"
                               ? "success"
                               : l.status === "rate_limited"
-                              ? "warning"
-                              : "error"
+                                ? "warning"
+                                : "error"
                           }
                         >
                           {l.status}

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { isHttpsRequiredAsync } from "@/lib/https";
 
-const COOKIE_NAME = "mailapi_token";
+const COOKIE_NAME = "Mailhub_token";
 const rawAuthApiUrl = (process.env.AUTH_API_URL || "").trim().replace(/^["']|["']$/g, "");
 export const AUTH_API_BASE = (
   !rawAuthApiUrl || rawAuthApiUrl.toLowerCase() === "auto"
@@ -56,7 +56,7 @@ export async function getSessionUser(): Promise<UserProfile | null> {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
-        "User-Agent": "MailAPI/1.0",
+        "User-Agent": "Mailhub/1.0",
       },
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),

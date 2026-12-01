@@ -1,17 +1,17 @@
 services:
-  mailapi:
+  Mailhub:
     build: .
-    container_name: mailapi
+    container_name: Mailhub
     restart: unless-stopped
     ports:
       - "3000:3000"
     env_file:
       - .env
     environment:
-      - DATABASE_URL=file:/app/data/mailapi.db
+      - DATABASE_URL=file:/app/data/Mailhub.db
       - NODE_ENV=production
     volumes:
-      - mailapi_data:/app/data
+      - Mailhub_data:/app/data
 
 volumes:
-  mailapi_data:
+  Mailhub_data:

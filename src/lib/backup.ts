@@ -35,7 +35,7 @@ export async function generateEncryptedBackup(exportedBy: string, passphrase?: s
 
   const backup = {
     metadata: {
-      app: "MailAPI",
+      app: "Mailhub",
       version: "1.0",
       exportedAt: new Date().toISOString(),
       exportedBy,
@@ -124,7 +124,7 @@ export async function restoreEncryptedOrPlainBackup(raw: unknown): Promise<{
   if (
     backupPayload &&
     typeof backupPayload === "object" &&
-    (backupPayload as { format?: string }).format === "mailapi-encrypted-backup"
+    (backupPayload as { format?: string }).format === "Mailhub-encrypted-backup"
   ) {
     try {
       const env = backupPayload as {
@@ -149,7 +149,7 @@ export async function restoreEncryptedOrPlainBackup(raw: unknown): Promise<{
     return {
       ok: false,
       status: 400,
-      error: "Invalid MailAPI backup format. Expected { data: { ... } }.",
+      error: "Invalid Mailhub backup format. Expected { data: { ... } }.",
     };
   }
 
@@ -179,7 +179,7 @@ export async function restoreEncryptedOrPlainBackup(raw: unknown): Promise<{
         port: Number(a.port || 587),
         username: String(a.username),
         encryptedPassword: String(a.encryptedPassword || ""),
-        senderName: String(a.senderName || "MailAPI"),
+        senderName: String(a.senderName || "Mailhub"),
         senderEmail: String(a.senderEmail),
         secure: Boolean(a.secure),
         requireTls: a.requireTls !== false,

@@ -3,7 +3,7 @@ import crypto from "crypto";
 const ALGORITHM = "aes-256-gcm";
 
 function getEncryptionKey(): Buffer {
-  const raw = process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "mailapi-fallback-dev-key-32-bytes";
+  const raw = process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "Mailhub-fallback-dev-key-32-bytes";
   // Derive a deterministic 32-byte key using SHA-256 so any key length works safely
   return crypto.createHash("sha256").update(raw).digest();
 }
@@ -91,7 +91,7 @@ export function decryptApiPayload(encryptedPayload: string, keyHashHex: string):
  * Encrypts an arbitrary string (e.g. full JSON backup) using scrypt + AES-256-GCM.
  */
 export function encryptBackupPayload(plaintext: string, passphrase?: string): {
-  format: "mailapi-encrypted-backup";
+  format: "Mailhub-encrypted-backup";
   version: 1;
   alg: "aes-256-gcm";
   kdf: "scrypt";
@@ -101,7 +101,7 @@ export function encryptBackupPayload(plaintext: string, passphrase?: string): {
   authTag: string;
   ciphertext: string;
 } {
-  const secret = passphrase?.trim() || process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "mailapi-fallback-dev-key-32-bytes";
+  const secret = passphrase?.trim() || process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "Mailhub-fallback-dev-key-32-bytes";
   const salt = crypto.randomBytes(16);
   const key = crypto.scryptSync(secret, salt, 32);
   const iv = crypto.randomBytes(12);
@@ -109,7 +109,7 @@ export function encryptBackupPayload(plaintext: string, passphrase?: string): {
   const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
 
   return {
-    format: "mailapi-encrypted-backup",
+    format: "Mailhub-encrypted-backup",
     version: 1,
     alg: "aes-256-gcm",
     kdf: "scrypt",
@@ -128,7 +128,7 @@ export function decryptBackupPayload(
   envelope: { salt: string; iv: string; authTag: string; ciphertext: string },
   passphrase?: string
 ): string {
-  const secret = passphrase?.trim() || process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "mailapi-fallback-dev-key-32-bytes";
+  const secret = passphrase?.trim() || process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "Mailhub-fallback-dev-key-32-bytes";
   const salt = Buffer.from(envelope.salt, "hex");
   const key = crypto.scryptSync(secret, salt, 32);
   const iv = Buffer.from(envelope.iv, "hex");

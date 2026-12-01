@@ -10,8 +10,8 @@ export default function DocsPage() {
   const [lang, setLang] = useState<LangTab>("js");
   const [testKey, setTestKey] = useState("");
   const [testTo, setTestTo] = useState("");
-  const [testSubject, setTestSubject] = useState("Hello from MailAPI");
-  const [testHtml, setTestHtml] = useState("<h1>Welcome!</h1><p>Sent via MailAPI SMTP gateway.</p>");
+  const [testSubject, setTestSubject] = useState("Hello from Mailhub");
+  const [testHtml, setTestHtml] = useState("<h1>Welcome!</h1><p>Sent via Mailhub SMTP gateway.</p>");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
 
@@ -103,7 +103,7 @@ curl_close($ch);`,
       <div>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">API Documentation</h1>
         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-          Integrate MailAPI into any backend using standard HTTP + Bearer API keys.
+          Integrate Mailhub into any backend using standard HTTP + Bearer API keys.
         </p>
       </div>
 
@@ -124,11 +124,10 @@ curl_close($ch);`,
               <button
                 key={t}
                 onClick={() => setLang(t)}
-                className={`px-2.5 py-1 text-xs font-medium rounded cursor-pointer uppercase ${
-                  lang === t
+                className={`px-2.5 py-1 text-xs font-medium rounded cursor-pointer uppercase ${lang === t
                     ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
                     : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-                }`}
+                  }`}
               >
                 {t}
               </button>
@@ -272,10 +271,10 @@ curl_close($ch);`,
                 lang === "js"
                   ? `await fetch("${origin}/api/v1/discord/send", {\n  method: "POST",\n  headers: {\n    "Authorization": "Bearer YOUR_API_KEY",\n    "Content-Type": "application/json"\n  },\n  body: JSON.stringify({\n    webhookId: "wh_123456",\n    username: "Website Notifications",\n    embeds: [{\n      title: "New Registration",\n      description: "A new user has joined the website.",\n      color: 5763719\n    }]\n  })\n});`
                   : lang === "curl"
-                  ? `curl -X POST "${origin}/api/v1/discord/send" \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"webhookId":"wh_123456","content":"A new user has registered!"}'`
-                  : lang === "python"
-                  ? `import requests\n\nrequests.post(\n    "${origin}/api/v1/discord/send",\n    headers={"Authorization": "Bearer YOUR_API_KEY"},\n    json={"webhookId": "wh_123456", "content": "A new user has registered!"}\n)`
-                  : `<?php\n$ch = curl_init("${origin}/api/v1/discord/send");\ncurl_setopt_array($ch, [\n  CURLOPT_RETURNTRANSFER => true,\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => ["Authorization: Bearer YOUR_API_KEY", "Content-Type: application/json"],\n  CURLOPT_POSTFIELDS => json_encode(["webhookId" => "wh_123456", "content" => "A new user has registered!"])\n]);\ncurl_exec($ch);`
+                    ? `curl -X POST "${origin}/api/v1/discord/send" \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"webhookId":"wh_123456","content":"A new user has registered!"}'`
+                    : lang === "python"
+                      ? `import requests\n\nrequests.post(\n    "${origin}/api/v1/discord/send",\n    headers={"Authorization": "Bearer YOUR_API_KEY"},\n    json={"webhookId": "wh_123456", "content": "A new user has registered!"}\n)`
+                      : `<?php\n$ch = curl_init("${origin}/api/v1/discord/send");\ncurl_setopt_array($ch, [\n  CURLOPT_RETURNTRANSFER => true,\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => ["Authorization: Bearer YOUR_API_KEY", "Content-Type: application/json"],\n  CURLOPT_POSTFIELDS => json_encode(["webhookId" => "wh_123456", "content" => "A new user has registered!"])\n]);\ncurl_exec($ch);`
               }
               label="Copy"
             />
@@ -285,10 +284,10 @@ curl_close($ch);`,
               {lang === "js"
                 ? `await fetch("${origin}/api/v1/discord/send", {\n  method: "POST",\n  headers: {\n    "Authorization": "Bearer YOUR_API_KEY",\n    "Content-Type": "application/json"\n  },\n  body: JSON.stringify({\n    webhookId: "wh_123456",\n    username: "Website Notifications",\n    embeds: [{\n      title: "New Registration",\n      description: "A new user has joined the website.",\n      color: 5763719\n    }]\n  })\n});`
                 : lang === "curl"
-                ? `curl -X POST "${origin}/api/v1/discord/send" \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"webhookId":"wh_123456","content":"A new user has registered!"}'`
-                : lang === "python"
-                ? `import requests\n\nrequests.post(\n    "${origin}/api/v1/discord/send",\n    headers={"Authorization": "Bearer YOUR_API_KEY"},\n    json={"webhookId": "wh_123456", "content": "A new user has registered!"}\n)`
-                : `<?php\n$ch = curl_init("${origin}/api/v1/discord/send");\ncurl_setopt_array($ch, [\n  CURLOPT_RETURNTRANSFER => true,\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => ["Authorization: Bearer YOUR_API_KEY", "Content-Type: application/json"],\n  CURLOPT_POSTFIELDS => json_encode(["webhookId" => "wh_123456", "content" => "A new user has registered!"])\n]);\ncurl_exec($ch);`}
+                  ? `curl -X POST "${origin}/api/v1/discord/send" \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"webhookId":"wh_123456","content":"A new user has registered!"}'`
+                  : lang === "python"
+                    ? `import requests\n\nrequests.post(\n    "${origin}/api/v1/discord/send",\n    headers={"Authorization": "Bearer YOUR_API_KEY"},\n    json={"webhookId": "wh_123456", "content": "A new user has registered!"}\n)`
+                    : `<?php\n$ch = curl_init("${origin}/api/v1/discord/send");\ncurl_setopt_array($ch, [\n  CURLOPT_RETURNTRANSFER => true,\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => ["Authorization: Bearer YOUR_API_KEY", "Content-Type: application/json"],\n  CURLOPT_POSTFIELDS => json_encode(["webhookId" => "wh_123456", "content" => "A new user has registered!"])\n]);\ncurl_exec($ch);`}
             </code>
           </pre>
         </Card>

@@ -75,7 +75,7 @@ export default function LoginPage() {
 
       <Card className="w-full max-w-[25rem] rounded-2xl p-6 shadow-sm sm:p-9">
         <header className="mb-7">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">MailAPI</p>
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Mailhub</p>
           <h1 className="mt-1.5 text-3xl font-bold tracking-tight">Welcome back</h1>
         </header>
 

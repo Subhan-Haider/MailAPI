@@ -240,7 +240,7 @@ export default function SettingsPage() {
     } catch {
       toast({
         title: "Invalid backup file",
-        description: "Please select a valid MailAPI JSON backup file.",
+        description: "Please select a valid Mailhub JSON backup file.",
         variant: "error",
       });
     } finally {

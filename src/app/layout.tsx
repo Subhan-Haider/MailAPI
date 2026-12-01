@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MailAPI - Self-Hosted SMTP Email API Platform",
+  title: "Mailhub - Self-Hosted SMTP Email API Platform",
   description: "Lightweight, self-hosted email API gateway powered by SMTP and Nodemailer.",
 };
 

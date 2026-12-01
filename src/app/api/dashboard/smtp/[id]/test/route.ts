@@ -47,9 +47,9 @@ export async function POST(
   const start = Date.now();
   const result = await sendViaSmtp(account, {
     to: [recipient],
-    subject: `MailAPI Test Email from ${account.name}`,
-    html: `<div style="font-family: sans-serif; padding: 20px;"><h2>MailAPI SMTP Test</h2><p>This test email was sent through <strong>${account.name}</strong> (${account.host}:${account.port}).</p><p>Timestamp: ${new Date().toISOString()}</p></div>`,
-    text: `MailAPI SMTP Test\n\nThis test email was sent through ${account.name} (${account.host}:${account.port}).\nTimestamp: ${new Date().toISOString()}`,
+    subject: `Mailhub Test Email from ${account.name}`,
+    html: `<div style="font-family: sans-serif; padding: 20px;"><h2>Mailhub SMTP Test</h2><p>This test email was sent through <strong>${account.name}</strong> (${account.host}:${account.port}).</p><p>Timestamp: ${new Date().toISOString()}</p></div>`,
+    text: `Mailhub SMTP Test\n\nThis test email was sent through ${account.name} (${account.host}:${account.port}).\nTimestamp: ${new Date().toISOString()}`,
   });
   const durationMs = Date.now() - start;
 
@@ -59,7 +59,7 @@ export async function POST(
       fromEmail: account.senderEmail,
       fromName: account.senderName,
       toEmails: JSON.stringify([recipient]),
-      subject: `MailAPI Test Email from ${account.name}`,
+      subject: `Mailhub Test Email from ${account.name}`,
       status: result.accepted ? "accepted" : "failed",
       smtpAccepted: result.accepted,
       smtpMessageId: result.messageId || null,

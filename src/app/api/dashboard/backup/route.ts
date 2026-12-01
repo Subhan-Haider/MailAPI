@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="mailapi-backup-${dateTag}.enc.json"`,
+      "Content-Disposition": `attachment; filename="Mailhub-backup-${dateTag}.enc.json"`,
     },
   });
 }

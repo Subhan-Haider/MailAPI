@@ -1,9 +1,9 @@
-# MailAPI - Self-Hosted SMTP Email API Platform
+# Mailhub - Self-Hosted SMTP Email API Platform
 
-MailAPI is a lightweight, self-hosted email API gateway (similar to Resend or SendGrid) powered by **Nodemailer** and your own SMTP accounts (Gmail, Google Workspace, Outlook, or any custom SMTP server).
+Mailhub is a lightweight, self-hosted email API gateway (similar to Resend or SendGrid) powered by **Nodemailer** and your own SMTP accounts (Gmail, Google Workspace, Outlook, or any custom SMTP server).
 
 ```
-External Website / App ──(Bearer API Key)──▶ MailAPI Server ──(SMTP / TLS)──▶ Recipient Inbox
+External Website / App ──(Bearer API Key)──▶ Mailhub Server ──(SMTP / TLS)──▶ Recipient Inbox
 ```
 
 ## Features
@@ -132,7 +132,7 @@ await fetch("http://localhost:3000/api/v1/emails/template", {
    ```bash
    docker compose up -d --build
    ```
-3. SQLite data is persisted in the `mailapi_data` Docker volume at `/app/data/mailapi.db`.
+3. SQLite data is persisted in the `Mailhub_data` Docker volume at `/app/data/Mailhub.db`.
 
 ---
 
@@ -140,5 +140,5 @@ await fetch("http://localhost:3000/api/v1/emails/template", {
 
 To use PostgreSQL instead of SQLite:
 1. Update `provider = "postgresql"` in `prisma/schema.prisma`.
-2. Set `DATABASE_URL="postgresql://user:pass@host:5432/mailapi"` in `.env`.
+2. Set `DATABASE_URL="postgresql://user:pass@host:5432/Mailhub"` in `.env`.
 3. Run `npx prisma migrate dev` (or `prisma migrate deploy` in production).

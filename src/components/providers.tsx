@@ -13,8 +13,8 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "dark",
-  setTheme: () => {},
-  toggleTheme: () => {},
+  setTheme: () => { },
+  toggleTheme: () => { },
 });
 
 export function useTheme() {
@@ -33,7 +33,7 @@ interface ToastContextValue {
 }
 
 const ToastContext = createContext<ToastContextValue>({
-  toast: () => {},
+  toast: () => { },
 });
 
 export function useToast() {
@@ -45,7 +45,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
-    const saved = localStorage.getItem("mailapi_theme") as Theme | null;
+    const saved = localStorage.getItem("Mailhub_theme") as Theme | null;
     const initial = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     setTheme(initial);
     document.documentElement.classList.toggle("dark", initial === "dark");
@@ -53,14 +53,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   const applyTheme = useCallback((next: Theme) => {
     setTheme(next);
-    localStorage.setItem("mailapi_theme", next);
+    localStorage.setItem("Mailhub_theme", next);
     document.documentElement.classList.toggle("dark", next === "dark");
   }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark";
-      localStorage.setItem("mailapi_theme", next);
+      localStorage.setItem("Mailhub_theme", next);
       document.documentElement.classList.toggle("dark", next === "dark");
       return next;
     });

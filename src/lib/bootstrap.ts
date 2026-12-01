@@ -15,6 +15,6 @@ export async function ensureBootstrapped(): Promise<void> {
     await seedDefaultTemplates();
     globalForBoot.bootstrapped = true;
   } catch (err) {
-    console.error("[MailAPI Bootstrap] Warning:", err);
+    console.error("[Mailhub Bootstrap] Warning:", err);
   }
 }

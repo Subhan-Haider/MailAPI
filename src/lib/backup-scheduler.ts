@@ -112,9 +112,9 @@ export async function runAutoBackupIfDue(force = false): Promise<AutoBackupRunRe
     );
 
     const dateTag = new Date().toISOString().slice(0, 10);
-    const filename = `mailapi-backup-${dateTag}.enc.json`;
+    const filename = `Mailhub-backup-${dateTag}.enc.json`;
     const jsonContent = JSON.stringify(envelope, null, 2);
-    const subject = `[MailAPI] Encrypted Platform Backup (${dateTag})`;
+    const subject = `[Mailhub] Encrypted Platform Backup (${dateTag})`;
 
     const summaryLines = [
       `Automated AES-256-GCM encrypted backup generated at ${new Date().toISOString()}.`,
@@ -131,10 +131,10 @@ export async function runAutoBackupIfDue(force = false): Promise<AutoBackupRunRe
       `- Discord Logs: ${counts.discordLogs ?? 0}`,
       `- Activity Logs: ${counts.activityLogs ?? 0}`,
       "",
-      `Restore this file from MailAPI Dashboard -> Settings (${getAppUrl()}/dashboard/settings).`,
+      `Restore this file from Mailhub Dashboard -> Settings (${getAppUrl()}/dashboard/settings).`,
     ].join("\n");
 
-    const htmlContent = `<p><strong>MailAPI Automated Encrypted Backup</strong> (${dateTag})</p><p>Attached is your AES-256-GCM encrypted platform backup (<code>${filename}</code>).</p><pre style="font-family:monospace;font-size:12px;">${summaryLines}</pre>`;
+    const htmlContent = `<p><strong>Mailhub Automated Encrypted Backup</strong> (${dateTag})</p><p>Attached is your AES-256-GCM encrypted platform backup (<code>${filename}</code>).</p><pre style="font-family:monospace;font-size:12px;">${summaryLines}</pre>`;
 
     const startedAt = Date.now();
     const sendResult = await sendViaSmtp(account, {
@@ -182,7 +182,7 @@ export async function runAutoBackupIfDue(force = false): Promise<AutoBackupRunRe
         message: `Failed to email ${filename} to ${config.email}: ${sendResult.error || "SMTP rejected backup email"}`,
         severity: "error",
         dedupeKey: "backup-fail",
-      }).catch(() => {});
+      }).catch(() => { });
       return {
         ran: true,
         sent: false,
@@ -199,7 +199,7 @@ export async function runAutoBackupIfDue(force = false): Promise<AutoBackupRunRe
       title: "Automated encrypted backup sent",
       message: `Sent ${filename} to ${config.email}.`,
       severity: "success",
-    }).catch(() => {});
+    }).catch(() => { });
 
     return {
       ran: true,

@@ -45,7 +45,7 @@ export async function handleCorsPreflight(): Promise<NextResponse> {
   const enabled = await isCorsEnabled();
   if (!enabled) {
     return NextResponse.json(
-      { success: false, error: "CORS is disabled in MailAPI Settings." },
+      { success: false, error: "CORS is disabled in Mailhub Settings." },
       { status: 403 }
     );
   }

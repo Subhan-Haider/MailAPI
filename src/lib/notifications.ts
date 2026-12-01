@@ -301,13 +301,13 @@ export async function sendNotificationAlert(
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            username: "MailAPI Alerts",
+            username: "Mailhub Alerts",
             embeds: [
               {
                 title: event.title,
                 description: event.message,
                 color: colorMap[event.severity],
-                footer: { text: `MailAPI • ${getAppUrl()}` },
+                footer: { text: `Mailhub • ${getAppUrl()}` },
                 timestamp: new Date().toISOString(),
               },
             ],
@@ -331,9 +331,9 @@ export async function sendNotificationAlert(
       if (account) {
         const result = await sendViaSmtp(account, {
           to: [config.email],
-          subject: `[MailAPI Alert] ${event.title}`,
+          subject: `[Mailhub Alert] ${event.title}`,
           text: `${event.title}\n\n${event.message}\n\nDashboard: ${getAppUrl()}/dashboard`,
-          html: `<p><strong>${event.title}</strong></p><p>${event.message}</p><p><a href="${getAppUrl()}/dashboard">Open MailAPI Dashboard</a></p>`,
+          html: `<p><strong>${event.title}</strong></p><p>${event.message}</p><p><a href="${getAppUrl()}/dashboard">Open Mailhub Dashboard</a></p>`,
         });
         if (result.accepted) {
           sentEmail = true;

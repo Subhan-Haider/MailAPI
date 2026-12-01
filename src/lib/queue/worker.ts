@@ -190,7 +190,7 @@ export async function processEmailQueue(batchSize: number = 20): Promise<{
             message: `Subject: ${job.subject || "(no subject)"}\nError: ${result.error || "SMTP send failed"}`,
             severity: "error",
             dedupeKey: `email-fail:${job.id}`,
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
     }
@@ -210,10 +210,10 @@ export function startBackgroundWorker(): void {
 
   const timer = setInterval(() => {
     processEmailQueue().catch((err) => {
-      console.error("[MailAPI Queue Worker] Error:", err);
+      console.error("[Mailhub Queue Worker] Error:", err);
     });
     runAutoBackupIfDue().catch((err) => {
-      console.error("[MailAPI Auto-Backup] Error:", err);
+      console.error("[Mailhub Auto-Backup] Error:", err);
     });
   }, 15_000);
 
