@@ -28,16 +28,24 @@ import {
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/smtp", label: "SMTP Accounts", icon: Server },
-  { href: "/dashboard/discord", label: "Discord Webhooks", icon: Webhook },
-  { href: "/dashboard/applications", label: "Applications", icon: AppWindow },
-  { href: "/dashboard/keys", label: "API Keys", icon: KeyRound },
-  { href: "/dashboard/templates", label: "Email Templates", icon: FileCode2 },
-  { href: "/dashboard/logs", label: "Email Logs", icon: ScrollText },
-  { href: "/dashboard/docs", label: "API Documentation", icon: BookOpen },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+const NAV_GROUPS = [
+  { label: "Workspace", items: [
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+      { href: "/dashboard/smtp", label: "SMTP Accounts", icon: Server },
+      { href: "/dashboard/discord", label: "Discord Webhooks", icon: Webhook },
+      { href: "/dashboard/applications", label: "Applications", icon: AppWindow },
+  ] },
+  { label: "Developer", items: [
+      { href: "/dashboard/keys", label: "API Keys", icon: KeyRound },
+      { href: "/dashboard/docs", label: "API Documentation", icon: BookOpen },
+  ] },
+  { label: "Email operations", items: [
+      { href: "/dashboard/templates", label: "Email Templates", icon: FileCode2 },
+      { href: "/dashboard/logs", label: "Email Logs", icon: ScrollText },
+  ] },
+  { label: "Preferences", items: [
+      { href: "/dashboard/settings", label: "Settings", icon: Settings },
+  ] },
 ];
 
 const iconButtonClass =
@@ -134,45 +142,56 @@ export function DashboardShell({
     router.refresh();
   };
 
-  const renderNav = (isMobile = false) => (
-      <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-2.5 py-3">
-        {NAV_ITEMS.map((item) => {
-          const active =
-            item.href === "/dashboard"
-              ? pathname === "/dashboard"
-              : pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => isMobile && setMobileOpen(false)}
-              title={collapsed && !isMobile ? item.label : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-                collapsed && !isMobile && "justify-center px-0",
-                active
-                  ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800/80 dark:text-zinc-50"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
-              )}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
-            </Link>
-          );
-        })}
+  const renderNav = (isMobile = false) => {
+    const compact = collapsed && !isMobile;
+
+    return (
+      <nav aria-label="Dashboard navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {NAV_GROUPS.map(({ label, items }) => (
+          <div key={label} className={cn(compact && "border-b border-slate-200 pb-2 last:border-0 last:pb-0 dark:border-slate-800")}>
+            {!compact && <p className="mb-1 px-2.5 text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>}
+            <ul className="space-y-0.5">
+              {items.map(({ href, label: name, icon: Icon }) => {
+                const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={compact ? name : undefined}
+                      title={compact ? name : undefined}
+                      onClick={isMobile ? () => setMobileOpen(false) : undefined}
+                      className={cn(
+                        "flex h-9 items-center gap-2.5 rounded-lg text-sm font-medium transition-colors",
+                        compact ? "justify-center" : "px-2.5",
+                        active
+                          ? "bg-[#e8effc] text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="size-4 shrink-0" />
+                      {!compact && <span className="truncate">{name}</span>}
+                      {active && !compact && <span aria-hidden="true" className="ml-auto size-1.5 shrink-0 rounded-full bg-indigo-500" />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
-      );
+    );
+  };
 
   const renderAccount = (compact: boolean) => (
     <div className="shrink-0 border-t border-zinc-200 dark:border-zinc-800 p-2.5">
       <div
         className={cn(
-          "flex gap-2 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-900/60",
-          compact ? "flex-col items-center" : "flex-col"
+          "flex gap-2 rounded-xl bg-slate-50 p-2 dark:bg-slate-900/60",
+          compact ? "flex-col items-center" : "flex-wrap items-center justify-between"
         )}
       >
-        <div className={cn("flex items-center gap-2.5", compact && "justify-center")}>
+        <div className={cn("flex min-w-0 items-center gap-2.5", compact ? "justify-center" : "basis-full")}>
           <div title={`${user.name} (${user.email})`}>{renderAvatar()}</div>
           {!compact && (
             <div className="min-w-0 flex-1">
@@ -181,7 +200,7 @@ export function DashboardShell({
             </div>
           )}
         </div>
-        <div className={cn("flex items-center", compact ? "flex-col gap-1" : "justify-between border-t border-zinc-200/70 dark:border-zinc-800 pt-1.5")}>
+        <div className={cn("flex items-center", compact ? "flex-col gap-1" : "w-full justify-between")}>
           <button
             type="button"
             onClick={() => {
@@ -216,20 +235,20 @@ export function DashboardShell({
             {/* Desktop Sidebar */}
             <aside
               className={cn(
-          "sticky top-0 hidden h-dvh self-start md:flex flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-all duration-200 shrink-0",
-                collapsed ? "w-[4.25rem]" : "w-64"
+          "sticky top-0 hidden h-dvh self-start md:flex flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-[width] duration-200 motion-reduce:transition-none shrink-0",
+                collapsed ? "w-[4.25rem]" : "w-60"
               )}
             >
                 <div
                   className={cn(
                     "flex shrink-0 items-center border-b border-zinc-200 dark:border-zinc-800",
-                    collapsed ? "flex-col gap-2 py-3" : "h-14 justify-between px-4"
+                    collapsed ? "flex-col gap-2 py-3" : "h-16 justify-between px-4"
                   )}
                 >
                   <Link href="/dashboard" aria-label={collapsed ? "MailAPI" : undefined} className="flex items-center gap-2.5 overflow-hidden">
-                    <Image src={logo} alt="" width={28} height={28} unoptimized className="shrink-0" />
+                    <Image src={logo} alt="" width={32} height={32} unoptimized className="shrink-0" />
                     {!collapsed && (
-                      <span className="font-semibold tracking-tight text-sm text-zinc-950 dark:text-zinc-50">
+                      <span className="font-semibold tracking-tight text-base text-zinc-950 dark:text-zinc-50">
                         MailAPI
                       </span>
                     )}
@@ -262,10 +281,10 @@ export function DashboardShell({
                 <aside className="relative w-64 max-w-[80vw] bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 flex flex-col z-10">
                   <div className="h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800">
                     <div className="flex items-center gap-2">
-                      <Image src={logo} alt="" width={28} height={28} unoptimized className="shrink-0" />
+                      <Image src={logo} alt="" width={32} height={32} unoptimized className="shrink-0" />
                       <span className="font-semibold text-sm">MailAPI</span>
                     </div>
-                    <button onClick={() => setMobileOpen(false)} className="p-1 text-zinc-500">
+                    <button type="button" aria-label="Close sidebar" onClick={() => setMobileOpen(false)} className="p-1 text-zinc-500">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -294,7 +313,7 @@ export function DashboardShell({
             <div className="flex-1 flex flex-col min-w-0">
               <header className="md:hidden h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
                 <div className="flex items-center gap-2.5">
-                  <button onClick={() => setMobileOpen(true)} className="p-1.5 -ml-1.5 text-zinc-600 dark:text-zinc-400">
+                  <button type="button" aria-label="Open sidebar" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="p-1.5 -ml-1.5 text-zinc-600 dark:text-zinc-400">
                     <Menu className="w-5 h-5" />
                   </button>
                   <Image src={logo} alt="" width={24} height={24} unoptimized className="shrink-0" />
