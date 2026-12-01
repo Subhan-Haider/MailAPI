@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Play, User, Download, Upload, Mail, Clock, Bell } from "lucide-react";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui/primitives";
-import { useToast } from "@/components/providers";
+import { useTheme, useToast } from "@/components/providers";
 
 interface Profile {
   uid: string;
@@ -52,6 +52,7 @@ interface SettingsData {
 export default function SettingsPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { setTheme } = useTheme();
   const [data, setData] = useState<SettingsData | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
 
@@ -147,6 +148,7 @@ export default function SettingsPage() {
         toast({ title: "Profile update failed", description: json.error, variant: "error" });
         return;
       }
+      setTheme(prefTheme === "light" ? "light" : "dark");
       toast({ title: "Profile updated", variant: "success" });
       load();
       router.refresh();
