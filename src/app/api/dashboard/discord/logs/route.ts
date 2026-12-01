@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { requireDashboardSession } from "@/lib/dashboard-guard";
 import { prisma } from "@/lib/prisma";
+import { executeDiscordSend, generateDiscordMessageId } from "@/lib/discord/service";
 
 export async function GET(req: Request) {
   const guard = await requireDashboardSession();
@@ -47,4 +49,78 @@ export async function GET(req: Request) {
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
     logs,
   });
+}
+
+const resendSchema = z.object({
+  id: z.string().min(1),
+});
+
+export async function POST(req: Request) {
+  const guard = await requireDashboardSession(req);
+  if (!guard.ok) return guard.response;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const parsed = resendSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Log ID is required" }, { status: 400 });
+  }
+
+  const orig = await prisma.discordLog.findUnique({
+    where: { id: parsed.data.id },
+    include: { discordWebhook: true },
+  });
+
+  if (!orig || !orig.discordWebhook) {
+    return NextResponse.json(
+      { error: "Original Discord log or webhook no longer exists" },
+      { status: 404 }
+    );
+  }
+
+  if (!orig.discordWebhook.isActive) {
+    return NextResponse.json(
+      { error: `Webhook "${orig.discordWebhook.name}" is disabled` },
+      { status: 403 }
+    );
+  }
+
+  const embeds = orig.embedsJson ? JSON.parse(orig.embedsJson) : undefined;
+  const messageId = generateDiscordMessageId();
+  const res = await executeDiscordSend(orig.discordWebhook, {
+    content: orig.content || undefined,
+    username: orig.username || undefined,
+    embeds,
+  });
+
+  await prisma.discordLog.create({
+    data: {
+      messageId,
+      discordMessageId: res.discordMessageId || null,
+      applicationId: orig.applicationId,
+      apiKeyId: orig.apiKeyId,
+      discordWebhookId: orig.discordWebhookId,
+      content: orig.content,
+      username: orig.username,
+      embedsJson: orig.embedsJson,
+      status: res.ok ? "sent" : res.statusCode === 429 ? "rate_limited" : "failed",
+      statusCode: res.statusCode,
+      durationMs: res.durationMs,
+      errorMessage: res.error || null,
+    },
+  });
+
+  if (!res.ok) {
+    return NextResponse.json(
+      { success: false, messageId, error: res.error || "Resend failed" },
+      { status: 502 }
+    );
+  }
+
+  return NextResponse.json({ success: true, messageId });
 }

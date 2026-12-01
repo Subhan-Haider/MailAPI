@@ -158,6 +158,12 @@ curl_close($ch);`,
             desc: "Send an email using a saved templateId or templateSlug and dynamic variables object.",
           },
           {
+            method: "POST",
+            path: "/api/v1/emails/batch",
+            perm: "mail:send",
+            desc: "Queue up to 100 recipients with per-recipient template variables. Handled by the persistent job worker with 480/day SMTP auto-switching.",
+          },
+          {
             method: "GET",
             path: "/api/v1/emails",
             perm: "mail:read",

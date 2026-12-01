@@ -1,7 +1,13 @@
 import { cookies } from "next/headers";
+import { isHttpsRequiredAsync } from "@/lib/https";
 
 const COOKIE_NAME = "mailapi_token";
-export const AUTH_API_BASE = (process.env.AUTH_API_URL || "https://storage.subhanh.com").replace(/\/+$/, "");
+const rawAuthApiUrl = (process.env.AUTH_API_URL || "").trim().replace(/^["']|["']$/g, "");
+export const AUTH_API_BASE = (
+  !rawAuthApiUrl || rawAuthApiUrl.toLowerCase() === "auto"
+    ? "https://storage.subhanh.com"
+    : rawAuthApiUrl
+).replace(/\/+$/, "");
 
 export interface UserProfile {
   uid: string;
@@ -16,10 +22,11 @@ export interface UserProfile {
 
 export async function setSessionTokenCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
+  const requireHttps = await isHttpsRequiredAsync();
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && process.env.REQUIRE_HTTPS === "true",
+    secure: process.env.NODE_ENV === "production" && requireHttps,
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
@@ -90,7 +97,9 @@ export async function getSessionUser(): Promise<UserProfile | null> {
 export function verifyCsrfOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return true;
-  const host = req.headers.get("host");
+  const host =
+    req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    req.headers.get("host")?.split(",")[0]?.trim();
   if (!host) return false;
   try {
     const originUrl = new URL(origin);

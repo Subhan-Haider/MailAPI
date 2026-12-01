@@ -86,3 +86,57 @@ export function decryptApiPayload(encryptedPayload: string, keyHashHex: string):
   const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
   return JSON.parse(decrypted.toString("utf8"));
 }
+
+/**
+ * Encrypts an arbitrary string (e.g. full JSON backup) using scrypt + AES-256-GCM.
+ */
+export function encryptBackupPayload(plaintext: string, passphrase?: string): {
+  format: "mailapi-encrypted-backup";
+  version: 1;
+  alg: "aes-256-gcm";
+  kdf: "scrypt";
+  usesServerKey: boolean;
+  salt: string;
+  iv: string;
+  authTag: string;
+  ciphertext: string;
+} {
+  const secret = passphrase?.trim() || process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "mailapi-fallback-dev-key-32-bytes";
+  const salt = crypto.randomBytes(16);
+  const key = crypto.scryptSync(secret, salt, 32);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+
+  return {
+    format: "mailapi-encrypted-backup",
+    version: 1,
+    alg: "aes-256-gcm",
+    kdf: "scrypt",
+    usesServerKey: !passphrase?.trim(),
+    salt: salt.toString("hex"),
+    iv: iv.toString("hex"),
+    authTag: cipher.getAuthTag().toString("hex"),
+    ciphertext: encrypted.toString("hex"),
+  };
+}
+
+/**
+ * Decrypts a scrypt + AES-256-GCM encrypted backup envelope.
+ */
+export function decryptBackupPayload(
+  envelope: { salt: string; iv: string; authTag: string; ciphertext: string },
+  passphrase?: string
+): string {
+  const secret = passphrase?.trim() || process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || "mailapi-fallback-dev-key-32-bytes";
+  const salt = Buffer.from(envelope.salt, "hex");
+  const key = crypto.scryptSync(secret, salt, 32);
+  const iv = Buffer.from(envelope.iv, "hex");
+  const authTag = Buffer.from(envelope.authTag, "hex");
+  const ciphertext = Buffer.from(envelope.ciphertext, "hex");
+
+  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+  decipher.setAuthTag(authTag);
+  const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  return decrypted.toString("utf8");
+}

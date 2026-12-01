@@ -383,7 +383,7 @@ export async function getSmtpDailyUsageMap(): Promise<Map<string, number>> {
     where: {
       smtpAccountId: { not: null },
       createdAt: { gte: startOfDay },
-      status: { in: ["accepted", "processing", "queued", "retrying"] },
+      status: { in: ["accepted", "processing"] },
     },
     _count: { _all: true },
   });

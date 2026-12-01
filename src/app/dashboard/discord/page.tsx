@@ -12,6 +12,8 @@ import {
   ScrollText,
   BookmarkPlus,
   RefreshCw,
+  Download,
+  CopyPlus,
 } from "lucide-react";
 import {
   Badge,
@@ -56,6 +58,9 @@ interface DiscordLogItem {
   id: string;
   messageId: string;
   discordMessageId: string | null;
+  content: string | null;
+  username: string | null;
+  embedsJson: string | null;
   status: string;
   statusCode: number | null;
   durationMs: number | null;
@@ -383,6 +388,69 @@ export default function DiscordWebhooksPage() {
   };
 
   const selectedWebhook = webhooks.find((w) => w.id === compWebhookId);
+
+  const buildDiscordExportUrl = (format: "csv" | "json") => {
+    const p = new URLSearchParams();
+    p.set("format", format);
+    if (filterApp) p.set("applicationId", filterApp);
+    if (filterWebhook) p.set("discordWebhookId", filterWebhook);
+    if (filterStatus) p.set("status", filterStatus);
+    if (filterFrom) p.set("dateFrom", filterFrom);
+    if (filterTo) p.set("dateTo", filterTo);
+    return `/api/dashboard/discord/logs/export?${p.toString()}`;
+  };
+
+  const handleResendDiscordLog = async (log: DiscordLogItem) => {
+    const res = await fetch("/api/dashboard/discord/logs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: log.id }),
+    });
+    const d = await res.json();
+    if (res.ok && d.success) {
+      toast({ title: "Discord message resent", description: `ID: ${d.messageId}`, variant: "success" });
+      loadAll();
+    } else {
+      toast({ title: "Resend failed", description: d.error, variant: "error" });
+    }
+  };
+
+  const handleCloneDiscordLog = (log: DiscordLogItem) => {
+    if (log.discordWebhook?.id) setCompWebhookId(log.discordWebhook.id);
+    setCompContent(log.content || "");
+    setCompUsername(log.username || "");
+    if (log.embedsJson) {
+      try {
+        const arr = JSON.parse(log.embedsJson) as Array<{
+          title?: string;
+          description?: string;
+          color?: number;
+          footer?: { text?: string };
+          thumbnail?: { url?: string };
+          image?: { url?: string };
+          fields?: EmbedField[];
+        }>;
+        if (arr[0]) {
+          setUseEmbed(true);
+          setEmbedTitle(arr[0].title || "");
+          setEmbedDesc(arr[0].description || "");
+          setEmbedColor(
+            arr[0].color ? `#${arr[0].color.toString(16).padStart(6, "0")}` : "#57F287"
+          );
+          setEmbedFooter(arr[0].footer?.text || "");
+          setEmbedThumb(arr[0].thumbnail?.url || "");
+          setEmbedImage(arr[0].image?.url || "");
+          setEmbedFields(arr[0].fields || []);
+        }
+      } catch {
+        setUseEmbed(false);
+      }
+    } else {
+      setUseEmbed(false);
+    }
+    setTab("composer");
+    toast({ title: "Loaded into Composer", variant: "success" });
+  };
 
   return (
     <div className="space-y-6">
@@ -837,6 +905,20 @@ export default function DiscordWebhooksPage() {
               value={filterTo}
               onChange={(e) => setFilterTo(e.target.value)}
             />
+            <div className="flex items-center gap-2 ml-auto">
+              <a href={buildDiscordExportUrl("csv")}>
+                <Button variant="outline" size="sm">
+                  <Download className="w-3.5 h-3.5" />
+                  CSV
+                </Button>
+              </a>
+              <a href={buildDiscordExportUrl("json")}>
+                <Button variant="outline" size="sm">
+                  <Download className="w-3.5 h-3.5" />
+                  JSON
+                </Button>
+              </a>
+            </div>
           </Card>
 
           <Card className="overflow-hidden">
@@ -851,12 +933,13 @@ export default function DiscordWebhooksPage() {
                     <th className="px-4 py-3 font-medium">Response Time</th>
                     <th className="px-4 py-3 font-medium">Error</th>
                     <th className="px-4 py-3 font-medium">Timestamp</th>
+                    <th className="px-4 py-3 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                   {logs.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                      <td colSpan={8} className="px-4 py-8 text-center text-zinc-500">
                         No Discord logs found.
                       </td>
                     </tr>
@@ -889,6 +972,26 @@ export default function DiscordWebhooksPage() {
                       </td>
                       <td className="px-4 py-3 text-zinc-500 whitespace-nowrap">
                         {new Date(l.createdAt).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Clone into Composer"
+                            onClick={() => handleCloneDiscordLog(l)}
+                          >
+                            <CopyPlus className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Resend message"
+                            onClick={() => handleResendDiscordLog(l)}
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}

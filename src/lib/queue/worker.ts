@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { sendViaSmtp, type SmtpAttachment } from "@/lib/smtp/provider";
+import { resolveSmtpAccountForApp, sendViaSmtp, type SmtpAttachment } from "@/lib/smtp/provider";
 import { findBlockedRecipients } from "@/lib/blocklist";
+import { runAutoBackupIfDue } from "@/lib/backup-scheduler";
 
 const RETRY_DELAYS_MS = [30_000, 120_000, 600_000]; // 30s, 2m, 10m
 
@@ -76,12 +77,15 @@ export async function processEmailQueue(batchSize: number = 20): Promise<{
       processed += 1;
       const startTime = Date.now();
 
-      if (!job.smtpAccountId) {
+      // Resolve active SMTP account with daily-limit auto-switching
+      const account = await resolveSmtpAccountForApp(job.smtpAccountId);
+
+      if (!account || !account.isActive) {
         await prisma.emailLog.update({
           where: { id: job.id },
           data: {
             status: "failed",
-            errorMessage: "No SMTP account assigned to this job",
+            errorMessage: "No active SMTP account with remaining daily quota available",
             lockedAt: null,
             durationMs: Date.now() - startTime,
           },
@@ -90,22 +94,15 @@ export async function processEmailQueue(batchSize: number = 20): Promise<{
         continue;
       }
 
-      const account = await prisma.smtpAccount.findUnique({
-        where: { id: job.smtpAccountId },
-      });
-
-      if (!account || !account.isActive) {
+      if (account.id !== job.smtpAccountId) {
         await prisma.emailLog.update({
           where: { id: job.id },
           data: {
-            status: "failed",
-            errorMessage: "Assigned SMTP account is missing or disabled",
-            lockedAt: null,
-            durationMs: Date.now() - startTime,
+            smtpAccountId: account.id,
+            fromEmail: account.senderEmail,
+            fromName: account.senderName,
           },
         });
-        failed += 1;
-        continue;
       }
 
       const to = JSON.parse(job.toEmails) as string[];
@@ -206,6 +203,9 @@ export function startBackgroundWorker(): void {
   const timer = setInterval(() => {
     processEmailQueue().catch((err) => {
       console.error("[MailAPI Queue Worker] Error:", err);
+    });
+    runAutoBackupIfDue().catch((err) => {
+      console.error("[MailAPI Auto-Backup] Error:", err);
     });
   }, 15_000);
 

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { hashApiKey } from "@/lib/crypto";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { checkHttpsRequest } from "@/lib/env";
+import { checkHttpsRequestAsync } from "@/lib/https";
 import type { ApiKey, Application } from "@prisma/client";
 
 export type ApiPermission =
@@ -48,7 +48,7 @@ export async function authenticateApiRequest(
   req: Request,
   requiredPermission?: ApiPermission
 ): Promise<ApiAuthResult> {
-  if (!checkHttpsRequest(req)) {
+  if (!(await checkHttpsRequestAsync(req))) {
     return {
       ok: false,
       status: 403,

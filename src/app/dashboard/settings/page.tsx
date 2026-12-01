@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Play, User } from "lucide-react";
+import { ShieldCheck, Play, User, Download, Upload, Mail, Clock } from "lucide-react";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui/primitives";
 import { useToast } from "@/components/providers";
 
@@ -32,6 +32,12 @@ interface SettingsData {
     pendingJobs: number;
     failedJobs: number;
   };
+  autoBackup?: {
+    enabled: boolean;
+    email: string;
+    intervalHours: number;
+    lastRun: string | null;
+  };
 }
 
 export default function SettingsPage() {
@@ -46,6 +52,15 @@ export default function SettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [runningQueue, setRunningQueue] = useState(false);
   const [togglingCors, setTogglingCors] = useState(false);
+  const [togglingHttps, setTogglingHttps] = useState(false);
+  const [importingBackup, setImportingBackup] = useState(false);
+  const [backupPassphrase, setBackupPassphrase] = useState("");
+  const [autoBackupEnabled, setAutoBackupEnabled] = useState(false);
+  const [autoBackupEmail, setAutoBackupEmail] = useState("");
+  const [autoBackupInterval, setAutoBackupInterval] = useState("24");
+  const [savingAutoBackup, setSavingAutoBackup] = useState(false);
+  const [runningAutoBackup, setRunningAutoBackup] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = async () => {
     const [settingsRes, profileRes] = await Promise.all([
@@ -59,7 +74,13 @@ export default function SettingsPage() {
     }
 
     if (settingsRes.ok) {
-      setData(await settingsRes.json());
+      const sData = (await settingsRes.json()) as SettingsData;
+      setData(sData);
+      if (sData.autoBackup) {
+        setAutoBackupEnabled(sData.autoBackup.enabled);
+        setAutoBackupEmail(sData.autoBackup.email);
+        setAutoBackupInterval(String(sData.autoBackup.intervalHours || 24));
+      }
     }
     if (profileRes.ok) {
       const pData = await profileRes.json();
@@ -109,6 +130,31 @@ export default function SettingsPage() {
     }
   };
 
+  const handleToggleHttps = async () => {
+    if (!data) return;
+    const next = !data.security.requireHttps;
+    setTogglingHttps(true);
+    try {
+      const res = await fetch("/api/dashboard/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle_https", enabled: next }),
+      });
+      if (res.ok) {
+        toast({
+          title: next ? "HTTPS enforcement enabled" : "HTTPS enforcement disabled",
+          description: next
+            ? "Production API calls and session cookies require HTTPS."
+            : "HTTP requests are allowed in production.",
+          variant: "success",
+        });
+        load();
+      }
+    } finally {
+      setTogglingHttps(false);
+    }
+  };
+
   const handleToggleCors = async () => {
     if (!data) return;
     const next = !data.security.corsEnabled;
@@ -131,6 +177,111 @@ export default function SettingsPage() {
       }
     } finally {
       setTogglingCors(false);
+    }
+  };
+
+  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportingBackup(true);
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      const res = await fetch("/api/dashboard/backup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          backup: json,
+          passphrase: backupPassphrase.trim() || undefined,
+        }),
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        toast({
+          title: "Backup import failed",
+          description: result.error || `HTTP ${res.status}`,
+          variant: "error",
+        });
+        return;
+      }
+      toast({
+        title: "Backup imported successfully",
+        description: `Restored ${result.imported?.applications ?? 0} apps, ${result.imported?.smtpAccounts ?? 0} SMTP accounts, ${result.imported?.discordWebhooks ?? 0} webhooks, ${result.imported?.emailTemplates ?? 0} templates.`,
+        variant: "success",
+      });
+      load();
+    } catch {
+      toast({
+        title: "Invalid backup file",
+        description: "Please select a valid MailAPI JSON backup file.",
+        variant: "error",
+      });
+    } finally {
+      setImportingBackup(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleSaveAutoBackup = async () => {
+    setSavingAutoBackup(true);
+    try {
+      const res = await fetch("/api/dashboard/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_auto_backup",
+          enabled: autoBackupEnabled,
+          email: autoBackupEmail,
+          intervalHours: Number(autoBackupInterval),
+        }),
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        toast({
+          title: "Could not save auto-backup settings",
+          description: result.error || `HTTP ${res.status}`,
+          variant: "error",
+        });
+        return;
+      }
+      toast({
+        title: "Automated backup schedule saved",
+        description: autoBackupEnabled
+          ? `Sending encrypted backups to ${autoBackupEmail} every ${autoBackupInterval === "168" ? "7 days" : "24 hours"}.`
+          : "Automated encrypted backups disabled.",
+        variant: "success",
+      });
+      load();
+    } finally {
+      setSavingAutoBackup(false);
+    }
+  };
+
+  const handleRunAutoBackupNow = async () => {
+    setRunningAutoBackup(true);
+    try {
+      const res = await fetch("/api/dashboard/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "run_auto_backup" }),
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        toast({
+          title: "Automated backup failed",
+          description: result.error || `HTTP ${res.status}`,
+          variant: "error",
+        });
+        return;
+      }
+      toast({
+        title: "Encrypted backup emailed",
+        description: `Sent ${result.filename} to ${result.recipient}.`,
+        variant: "success",
+      });
+      load();
+    } finally {
+      setRunningAutoBackup(false);
     }
   };
 
@@ -257,12 +408,20 @@ export default function SettingsPage() {
           </div>
           <div>
             <p className="text-zinc-500">HTTPS Enforcement (Production)</p>
-            <div className="mt-0.5">
+            <div className="mt-1 flex items-center gap-2">
               {data?.security.requireHttps ? (
-                <Badge variant="success">Enforced (REQUIRE_HTTPS=true)</Badge>
+                <Badge variant="success">Enforced</Badge>
               ) : (
-                <Badge variant="warning">Disabled (REQUIRE_HTTPS=false)</Badge>
+                <Badge variant="warning">Disabled</Badge>
               )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleToggleHttps}
+                loading={togglingHttps}
+              >
+                {data?.security.requireHttps ? "Turn Off" : "Turn On"}
+              </Button>
             </div>
           </div>
           <div className="sm:col-span-2">
@@ -299,6 +458,126 @@ export default function SettingsPage() {
         >
           {data?.security.corsEnabled ? "Turn Off CORS" : "Turn On CORS"}
         </Button>
+      </Card>
+
+      {/* Complete Backup */}
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-semibold">Complete Encrypted Platform Backup</h2>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Export or restore an AES-256-GCM encrypted backup of all SMTP accounts, Discord webhooks, applications, API keys, templates, blocklist, settings, and logs.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={handleImportBackup}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              loading={importingBackup}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Import Backup
+            </Button>
+            <a
+              href={
+                backupPassphrase.trim()
+                  ? `/api/dashboard/backup?passphrase=${encodeURIComponent(backupPassphrase.trim())}`
+                  : "/api/dashboard/backup"
+              }
+            >
+              <Button variant="outline" size="sm">
+                <Download className="w-3.5 h-3.5" />
+                Export Encrypted Backup
+              </Button>
+            </a>
+          </div>
+        </div>
+        <div className="max-w-sm">
+          <Label>Backup Passphrase (optional — defaults to server ENCRYPTION_KEY)</Label>
+          <Input
+            type="password"
+            placeholder="Enter passphrase to encrypt/decrypt backup..."
+            value={backupPassphrase}
+            onChange={(e) => setBackupPassphrase(e.target.value)}
+          />
+        </div>
+
+        <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800/80 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-semibold flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                Automated Encrypted Backups (via Email)
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Automatically generate an AES-256-GCM encrypted backup and email it as an attachment on a schedule.
+                {data?.autoBackup?.lastRun
+                  ? ` Last sent: ${new Date(data.autoBackup.lastRun).toLocaleString()}.`
+                  : " Never sent automatically yet."}
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={autoBackupEnabled}
+                onChange={(e) => setAutoBackupEnabled(e.target.checked)}
+                className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+              />
+              Enable automatic backups
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Label>Destination Email</Label>
+              <Input
+                type="email"
+                placeholder="backups@yourdomain.com"
+                value={autoBackupEmail}
+                onChange={(e) => setAutoBackupEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label>Schedule Frequency</Label>
+              <Select
+                value={autoBackupInterval}
+                onChange={(e) => setAutoBackupInterval(e.target.value)}
+              >
+                <option value="24">Every 24 hours (Daily)</option>
+                <option value="168">Every 7 days (Weekly)</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSaveAutoBackup}
+              loading={savingAutoBackup}
+            >
+              Save Schedule
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRunAutoBackupNow}
+              loading={runningAutoBackup}
+              disabled={!autoBackupEmail.trim()}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Send Backup Now
+            </Button>
+          </div>
+        </div>
       </Card>
 
       {/* Queue Controls */}
