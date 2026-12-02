@@ -1,144 +1,98 @@
-# Mailhub - Self-Hosted SMTP Email API Platform
+# Mailhub
 
-Mailhub is a lightweight, self-hosted email API gateway (similar to Resend or SendGrid) powered by **Nodemailer** and your own SMTP accounts (Gmail, Google Workspace, Outlook, or any custom SMTP server).
-
-```
-External Website / App ──(Bearer API Key)──▶ Mailhub Server ──(SMTP / TLS)──▶ Recipient Inbox
-```
+Self-hosted SMTP email gateway, batch mailer, and Discord webhook platform built with **Next.js**, **TypeScript**, **Prisma (SQLite)**, and **Nodemailer**.
 
 ## Features
 
-- **Multi-Account SMTP Management**: Connect Gmail, Google Workspace, Outlook, or custom SMTP servers from `.env` or directly in the dashboard.
-- **AES-256-GCM Credential Encryption**: SMTP passwords and app passwords are encrypted at rest and never exposed to the frontend.
-- **Applications & Scoped API Keys**: Register external websites, enforce daily sending limits, and issue SHA-256 hashed Bearer API keys (`mail:send`, `mail:read`, `templates:read`).
-- **REST API v1**: Send HTML/plain-text emails, attachments, CC/BCC, reply-to, and dynamic templates.
-- **Persistent Job Queue & Retries**: Schedule future emails (`scheduledAt`) and automatically retry transient SMTP failures with exponential backoff and atomic duplicate-send locking.
-- **Idempotency Protection**: Prevent duplicate sends using the `Idempotency-Key` header or `idempotencyKey` field.
-- **Email Templates**: Built-in starter templates (Verification, Password Reset, Welcome, Notification) plus custom template editor with live `{{variable}}` preview.
-- **Authorized-Only Access**: Dashboard access is restricted to emails listed in `AUTHORIZED_EMAILS`.
-- **Docker Ready**: Includes `Dockerfile` and `docker-compose.yml` with persistent SQLite storage.
+- **Multi-SMTP Gateway & Auto-Switching**: Manage multiple SMTP accounts (Gmail, Google Workspace, Outlook/M365, or custom SMTP) with daily send limits, health status, and automatic failover.
+- **Single & Batch Email API**: Send individual emails (`POST /api/v1/emails/send`) or batch up to 100 recipients with per-recipient template variables (`POST /api/v1/emails/batch`), attachments, and persistent background queue retries.
+- **Discord Webhooks & Templates**: Manage Discord incoming webhooks, reusable message/embed templates, and send via `POST /api/v1/discord/send`.
+- **Applications, API Keys & Security**: Per-application API keys, rate limiting, recipient blocklists, optional API CORS toggle, and database-backed production HTTPS enforcement in Settings.
+- **Audit Logs & Export**: Filterable Email and Discord logs with full message/HTML inspection, **Clone / Resend**, and **CSV / JSON** export.
+- **Notifications & External Alerts**: In-dashboard notification center (failed emails, failed Discord deliveries, SMTP quota warnings, and backup status) plus optional Discord/Email failure alerts.
+- **Encrypted Backups**: Export and restore **AES-256-GCM** encrypted platform backups (settings, SMTP accounts, webhooks, apps, keys, templates, blocklists, and logs), plus **automated daily/weekly email backups**.
 
----
+## Tech Stack
 
-## 1. Local Installation
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript
+- **Styling**: Tailwind CSS v4, Lucide Icons
+- **Database**: Prisma ORM + SQLite (`prisma/dev.db`)
+- **Email & Auth**: Nodemailer, `jose`, `zod`
 
-### Prerequisites
-- Node.js 20+
-- npm
+## Getting Started
 
-### Setup Steps
+1. **Install dependencies**
 
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Configure environment variables:**
-   Copy `.env.example` to `.env` and update the values:
-   ```bash
-   cp .env.example .env
-   ```
-   Generate strong secrets for `AUTH_SECRET` and `ENCRYPTION_KEY`:
-   ```bash
-   openssl rand -hex 32
-   ```
-
-3. **Run database migrations:**
-   ```bash
-   npx prisma migrate dev
-   ```
-
-4. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) and complete the one-time admin setup using an email listed in `AUTHORIZED_EMAILS`.
-
----
-
-## 2. SMTP Configuration (Gmail / Outlook / Custom)
-
-### Option A: Configure via `.env`
-Set `SMTP_ENABLED="true"` and provide your credentials in `.env`:
-```env
-AUTHORIZED_EMAILS="setupg98@gmail.com"
-SMTP_ENABLED="true"
-SMTP_FROM="support@subhanh.com"
-SMTP_HOST="smtp.gmail.com"
-SMTP_PORT="587"
-SMTP_USER="your-email@gmail.com"
-SMTP_PASSWORD="your-16-char-app-password"
-SMTP_SECURE="false"
-SMTP_REQUIRE_TLS="true"
-```
-> **Gmail Tip:** Enable 2-Step Verification on your Google Account and generate a 16-character **App Password** under Google Account → Security → App passwords.
-
-### Option B: Configure in Dashboard
-Navigate to **SMTP Accounts → Add SMTP Account**, choose a provider preset (Gmail, Google Workspace, Outlook, or Custom), enter your credentials, and click **Test Connection** or **Send Test**.
-
----
-
-## 3. Sending Your First Email via REST API
-
-1. Go to **Applications → New Application** and register your website.
-2. Go to **API Keys → Create API Key**, select your application, and copy the generated `mk_live_...` key.
-3. Call `POST /api/v1/emails/send` from your backend:
-
-```javascript
-const response = await fetch("http://localhost:3000/api/v1/emails/send", {
-  method: "POST",
-  headers: {
-    "Authorization": "Bearer YOUR_API_KEY",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    to: "user@example.com",
-    subject: "Welcome!",
-    html: "<h1>Welcome to our website!</h1>"
-  })
-});
-
-const data = await response.json();
-console.log(data);
+```bash
+npm install
 ```
 
-### Template Email Example
+2. **Configure environment variables**
 
-```javascript
-await fetch("http://localhost:3000/api/v1/emails/template", {
-  method: "POST",
-  headers: {
-    "Authorization": "Bearer YOUR_API_KEY",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    to: "user@example.com",
-    templateSlug: "email-verification",
-    variables: {
-      name: "Alex",
-      website_name: "MyApp",
-      verification_code: "482910"
-    }
-  })
-});
+Copy `.env.example` to `.env` and set your secrets (`AUTHORIZED_EMAILS`, `AUTH_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, and optional default `SMTP_*` values):
+
+```bash
+cp .env.example .env
 ```
 
----
+> **Note:** `DATABASE_URL`, `APP_URL`, and `AUTH_API_URL` are resolved automatically at runtime if omitted (`prisma/dev.db`, incoming request origin, and `https://storage.subhanh.com` respectively). When running Prisma CLI migrations (`npx prisma db push`), include `DATABASE_URL="file:./dev.db"`.
 
-## 4. Docker Deployment
+3. **Initialize the database**
 
-1. Create your `.env` file from `.env.example` (set `REQUIRE_HTTPS="true"` if behind a TLS reverse proxy like Caddy, Nginx, or Traefik).
-2. Build and start the container:
-   ```bash
-   docker compose up -d --build
-   ```
-3. SQLite data is persisted in the `Mailhub_data` Docker volume at `/app/data/Mailhub.db`.
+```bash
+DATABASE_URL="file:./dev.db" npx prisma db push
+```
 
----
+4. **Run the development server**
 
-## 5. Switching to PostgreSQL (Optional)
+```bash
+npm run dev
+```
 
-To use PostgreSQL instead of SQLite:
-1. Update `provider = "postgresql"` in `prisma/schema.prisma`.
-2. Set `DATABASE_URL="postgresql://user:pass@host:5432/Mailhub"` in `.env`.
-3. Run `npx prisma migrate dev` (or `prisma migrate deploy` in production).
+Open [http://localhost:3000](http://localhost:3000) to access the dashboard.
+
+## Scripts
+
+- `npm run dev` — Start the Next.js development server
+- `npm run build` — Build for production
+- `npm run start` — Start the production server
+- `npm run lint` — Run ESLint
+
+## Quick API Examples
+
+### Send an Email
+
+```bash
+curl -X POST http://localhost:3000/api/v1/emails/send \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "recipient@example.com",
+    "subject": "Hello from Mailhub",
+    "html": "<h1>Welcome!</h1><p>Sent via Mailhub.</p>"
+  }'
+```
+
+### Batch Email Sending (up to 100 recipients)
+
+```bash
+curl -X POST http://localhost:3000/api/v1/emails/batch \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "templateId": "YOUR_TEMPLATE_ID",
+    "recipients": [
+      { "to": "alice@example.com", "variables": { "name": "Alice" } },
+      { "to": "bob@example.com", "variables": { "name": "Bob" } }
+    ]
+  }'
+```
+
+### Internal Cron Trigger
+
+If running in a serverless environment without a persistent background worker, trigger queue processing and scheduled backups via:
+
+```bash
+curl -X POST http://localhost:3000/api/internal/cron \
+  -H "Authorization: Bearer YOUR_CRON_SECRET"
+```
