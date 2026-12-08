@@ -24,6 +24,7 @@ import {
   Webhook,
   Bell,
   CheckCheck,
+  Send,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers";
@@ -45,6 +46,7 @@ const NAV_GROUPS = [
   },
   {
     label: "Email operations", items: [
+      { href: "/dashboard/send", label: "Send & Bulk Email", icon: Send },
       { href: "/dashboard/templates", label: "Email Templates", icon: FileCode2 },
       { href: "/dashboard/logs", label: "Email Logs", icon: ScrollText },
     ]
