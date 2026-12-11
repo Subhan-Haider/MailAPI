@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
+import { chmodSync, constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 
@@ -41,8 +41,12 @@ export async function snapshotDatabase(source, destination) {
       database.close();
     }
 
-    const snapshot = new DatabaseSync(staged, { readOnly: true });
+    const snapshot = new DatabaseSync(staged);
     try {
+      const journal = snapshot.prepare("PRAGMA journal_mode = DELETE").get();
+      if (journal?.journal_mode !== "delete") {
+        throw new Error("SQLite snapshot could not be converted to a standalone file.");
+      }
       if (snapshot.prepare("PRAGMA quick_check").get()?.quick_check !== "ok") {
         throw new Error("SQLite snapshot integrity check failed.");
       }
@@ -50,7 +54,7 @@ export async function snapshotDatabase(source, destination) {
       snapshot.close();
     }
     chmodSync(staged, 0o600);
-    linkSync(staged, destination);
+    copyFileSync(staged, destination, constants.COPYFILE_EXCL);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

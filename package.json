@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "prestart": "node scripts/database.mjs check",
     "start": "next start",
+    "db:check": "node scripts/database.mjs check",
     "db:deploy": "node scripts/database.mjs deploy",
     "db:backup": "node scripts/database.mjs backup",
     "db:restore": "node scripts/database.mjs restore",

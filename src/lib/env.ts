@@ -147,4 +147,3 @@ export function resolveDatabaseUrl(): string {
 
   return `file:${targetDb.replace(/\\/g, "/")}`;
 }
-

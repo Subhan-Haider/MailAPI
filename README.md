@@ -72,7 +72,9 @@ docker compose up -d --build
 
 For a Dockerfile-only deployer, attach the same persistent volume or host directory at `/app/data` on every deployment. For Node.js without Docker, use an up-to-date Node.js 22 or Node.js 24 runtime. Set `DATABASE_URL` in the service or PM2 environment to an absolute SQLite file path outside the checkout, such as `file:C:/MailhubData/Mailhub.db` on Windows or `file:/var/lib/mailhub/Mailhub.db` on Linux. Keep the same database file and production secrets across reboots. Install and build the new release, then run `npm run db:deploy` with the service's environment before restarting it with `npm start` or PM2. Initialize a brand-new database by setting `MAILHUB_INITIALIZE_DATABASE=true` for that one migration command only. Production startup stops if the database is inside the checkout, missing, empty, or lacks the application or API key tables.
 
-If an older installation was created with `prisma db push` and Prisma reports an unbaselined database, keep the database and use the snapshot to verify the schema before baselining its migration history. Run production migrations with `npm run db:deploy`; the migration files include historical SQLite table rebuilds, which copy existing rows before replacing table structures.
+Stop the old backend and any other writers before applying pending SQLite migrations. If an older installation was created with `prisma db push` and Prisma reports an unbaselined database, keep the database and use the snapshot to verify the schema before baselining its migration history. Run production migrations with `npm run db:deploy`; the migration files include historical SQLite table rebuilds, which copy existing rows before replacing table structures.
+
+`npm start` runs the database check before starting Next.js. If PM2 launches the standalone server directly, run `npm run db:check` in the release directory with the same production environment before restarting the process.
 
 ### Backups and recovery
 

@@ -3,7 +3,18 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import nextEnv from "@next/env";
-import { backupProductionDatabase, productionDatabasePath, snapshotDatabase } from "../src/lib/sqlite-storage.mjs";
+import { assertProductionDatabase, backupProductionDatabase, productionDatabasePath, snapshotDatabase } from "../src/lib/sqlite-storage.mjs";
+
+function checkDatabase() {
+  assertProductionDatabase();
+  const database = new DatabaseSync(productionDatabasePath(), { readOnly: true });
+  try {
+    database.prepare("SELECT id FROM Application LIMIT 1").get();
+    database.prepare("SELECT id, keyHash FROM ApiKey LIMIT 1").get();
+  } finally {
+    database.close();
+  }
+}
 
 function hasPendingMigrations(filename) {
   const database = new DatabaseSync(filename, { readOnly: true });
@@ -40,8 +51,12 @@ async function main() {
       });
       if (result.error) throw result.error;
       process.exitCode = result.status ?? 1;
+      if (process.exitCode === 0) checkDatabase();
       break;
     }
+    case "check":
+      checkDatabase();
+      break;
     case "backup":
       await backupProductionDatabase("manual");
       break;
@@ -53,7 +68,7 @@ async function main() {
       console.info("Snapshot restored to a new file. Point DATABASE_URL to it when ready to switch.");
       break;
     default:
-      throw new Error("Expected a database command: deploy, backup, or restore.");
+      throw new Error("Expected a database command: deploy, check, backup, or restore.");
   }
 }
 
