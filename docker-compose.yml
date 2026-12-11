@@ -8,10 +8,12 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=file:/app/data/Mailhub.db
+      - DATABASE_URL=${MAILHUB_DATABASE_URL:-file:/app/data/Mailhub.db}
       - NODE_ENV=production
     volumes:
       - Mailhub_data:/app/data
 
 volumes:
   Mailhub_data:
+    external: true
+    name: ${MAILHUB_DATA_VOLUME:?Set MAILHUB_DATA_VOLUME to the existing Mailhub Docker volume}

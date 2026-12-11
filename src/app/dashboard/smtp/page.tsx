@@ -44,7 +44,7 @@ interface SmtpAccount {
   lastTestedAt: string | null;
   lastError: string | null;
   dailyLimit: number;
-  usedToday?: number;
+  usedToday?: number | null;
   fallbackAccountId: string | null;
 }
 
@@ -293,8 +293,8 @@ export default function SmtpAccountsPage() {
       ) : (
         <div className="grid gap-4">
           {accounts.map((acc) => {
-            const usedToday = acc.usedToday ?? 0;
-            const limitReached = usedToday >= acc.dailyLimit;
+            const usedToday = acc.usedToday ?? null;
+            const limitReached = usedToday !== null && usedToday >= acc.dailyLimit;
             const fallback = accounts.find((account) => account.id === acc.fallbackAccountId);
 
             return (
@@ -336,10 +336,12 @@ export default function SmtpAccountsPage() {
                   <div className="min-w-0 sm:col-span-2 lg:col-span-1">
                     <div className="flex items-center justify-between gap-2">
                       <dt className="text-xs text-zinc-500 dark:text-zinc-400">Daily usage</dt>
-                      <dd className="text-sm font-medium tabular-nums">{usedToday} / {acc.dailyLimit}</dd>
+                      <dd className="text-sm font-medium tabular-nums">
+                        {usedToday === null ? "Unavailable" : `${usedToday} / ${acc.dailyLimit}`}
+                      </dd>
                     </div>
                     <dd>
-                      {acc.dailyLimit > 0 && (
+                      {usedToday !== null && acc.dailyLimit > 0 && (
                         <progress
                           aria-label={`Daily usage for ${acc.name}`}
                           value={Math.max(0, Math.min(usedToday, acc.dailyLimit))}

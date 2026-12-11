@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requireDashboardSession } from "@/lib/dashboard-guard";
 import { prisma } from "@/lib/prisma";
@@ -53,28 +54,48 @@ export async function GET() {
 
   await ensureBootstrapped();
 
-  let [accounts, usageMap] = await Promise.all([
+  const listAccounts = () =>
     prisma.smtpAccount.findMany({
       orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
       select: safeSmtpSelect,
-    }),
-    getSmtpDailyUsageMap(),
-  ]);
-
-  if (accounts.length === 0 && process.env.SMTP_ENABLED === "true") {
-    await syncEnvSmtpAccount();
-    accounts = await prisma.smtpAccount.findMany({
-      orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
-      select: safeSmtpSelect,
     });
-  }
 
-  return NextResponse.json({
-    accounts: accounts.map((a) => ({
-      ...a,
-      usedToday: usageMap.get(a.id) || 0,
-    })),
-  });
+  try {
+    let accounts = await listAccounts();
+    if (accounts.length === 0 && process.env.SMTP_ENABLED === "true") {
+      await syncEnvSmtpAccount();
+      accounts = await listAccounts();
+    }
+
+    const usageMap = accounts.length
+      ? await getSmtpDailyUsageMap().catch((error: unknown) => {
+          console.error("[Mailhub SMTP] Daily usage query failed:", error);
+          return null;
+        })
+      : null;
+
+    return NextResponse.json({
+      accounts: accounts.map((account) => ({
+        ...account,
+        usedToday: usageMap ? (usageMap.get(account.id) ?? 0) : null,
+      })),
+    });
+  } catch (error) {
+    console.error("[Mailhub SMTP] Account query failed:", error);
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === "P2021" || error.code === "P2022")
+    ) {
+      return NextResponse.json(
+        { error: "The Mailhub database schema is incomplete. Check the deployed database and its migrations." },
+        { status: 503 },
+      );
+    }
+    return NextResponse.json(
+      { error: "Mailhub could not read the SMTP accounts. Check the server logs for details." },
+      { status: 500 },
+    );
+  }
 }
 
 export async function POST(req: Request) {

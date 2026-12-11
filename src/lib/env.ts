@@ -129,7 +129,7 @@ export function syncAppUrlFromRequest(req: Request): string {
  * Automatically resolves `DATABASE_URL` for Prisma + SQLite.
  * - If an explicit non-"auto" `DATABASE_URL` is set, returns it (and resolves relative `file:` paths).
  * - Otherwise, auto-detects `prisma/dev.db` or `./dev.db` (defaulting to `prisma/dev.db`)
- *   and populates `process.env.DATABASE_URL`.
+ *   for local use.
  */
 export function resolveDatabaseUrl(): string {
   const raw = (process.env.DATABASE_URL || "").trim().replace(/^["']|["']$/g, "");
@@ -145,7 +145,6 @@ export function resolveDatabaseUrl(): string {
       ? rootDb
       : prismaDb;
 
-  const resolvedUrl = `file:${targetDb.replace(/\\/g, "/")}`;
-  process.env.DATABASE_URL = resolvedUrl;
-  return resolvedUrl;
+  return `file:${targetDb.replace(/\\/g, "/")}`;
 }
+
