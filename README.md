@@ -1,6 +1,23 @@
 # Mailhub
 
-Self-hosted SMTP email gateway, batch mailer, and Discord webhook platform built with **Next.js**, **TypeScript**, **Prisma (SQLite)**, and **Nodemailer**.
+Mailhub is a self-hosted gateway for email and Discord notifications. Give each application its own API key, route email through your SMTP accounts, and track delivery attempts from one dashboard.
+
+[Getting started](#getting-started) · [First API request](#first-api-request) · [API examples](#quick-api-examples) · [Deployment](#production-database-and-redeploys) · [Backups](#backups-and-recovery)
+
+## Dashboard preview
+
+The overview shows SMTP health, daily email activity, and Discord deliveries. Both screenshots use sample data.
+
+![Mailhub overview with a 14-day activity chart, SMTP account health, and Discord delivery counts](docs/screenshots/overview.png)
+
+<details>
+<summary>View the built-in API documentation</summary>
+
+Choose JavaScript, cURL, Python, or PHP to see a request example. The endpoint list shows the permission each request needs.
+
+![API documentation with Bearer authentication, a JavaScript send example, and endpoint permissions](docs/screenshots/docs.png)
+
+</details>
 
 ## Features
 
@@ -21,6 +38,8 @@ Self-hosted SMTP email gateway, batch mailer, and Discord webhook platform built
 
 ## Getting Started
 
+Use Node.js 22 or 24 and npm. Dashboard sign-in requires an account with the authentication service configured by `AUTH_API_URL`. Check that URL before signing in. The default is `https://storage.subhanh.com`.
+
 1. **Install dependencies**
 
 ```bash
@@ -32,15 +51,15 @@ npm install
 Copy `.env.example` to `.env` and set your secrets (`AUTHORIZED_EMAILS`, `AUTH_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, and optional default `SMTP_*` values):
 
 ```bash
-cp .env.example .env
+cp .env.example .env  # PowerShell equivalent: Copy-Item .env.example .env
 ```
 
-> **Note:** `DATABASE_URL`, `APP_URL`, and `AUTH_API_URL` are resolved automatically at runtime if omitted (`prisma/dev.db`, incoming request origin, and `https://storage.subhanh.com` respectively). When running Prisma CLI migrations (`npx prisma db push`), include `DATABASE_URL="file:./dev.db"`.
+> **Note:** `DATABASE_URL`, `APP_URL`, and `AUTH_API_URL` are resolved automatically at runtime if omitted (`prisma/dev.db`, incoming request origin, and `https://storage.subhanh.com` respectively). For local migrations, set `DATABASE_URL="file:./dev.db"` in `.env` before the next step.
 
 3. **Initialize the database**
 
 ```bash
-DATABASE_URL="file:./dev.db" npx prisma db push
+npx prisma migrate deploy
 ```
 
 4. **Run the development server**
@@ -49,7 +68,20 @@ DATABASE_URL="file:./dev.db" npx prisma db push
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to access the dashboard.
+Open [http://localhost:3000](http://localhost:3000) and sign in.
+
+## First API request
+
+1. Open **SMTP Accounts** and add your sender.
+2. In **Applications**, create an application and select its SMTP account.
+3. In **API Keys**, create a key for that application. Store it in your backend environment as `MAILHUB_API_KEY`.
+4. Check the configuration without sending an email.
+
+```bash
+curl -H "Authorization: Bearer $MAILHUB_API_KEY" http://localhost:3000/api/v1/status
+```
+
+Look for `success: true` and `smtp.configured: true`. The response also includes the application's daily usage and pending job count. If `smtp.configured` is false, check the application's sender selection before trying the [email examples](#quick-api-examples).
 
 ## Production database and redeploys
 
@@ -96,7 +128,7 @@ Stop the old backend and any other writers before applying pending SQLite migrat
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/emails/send \
-  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Authorization: Bearer $MAILHUB_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "to": "recipient@example.com",
@@ -109,7 +141,7 @@ curl -X POST http://localhost:3000/api/v1/emails/send \
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/emails/batch \
-  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Authorization: Bearer $MAILHUB_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "templateId": "YOUR_TEMPLATE_ID",
